@@ -44,6 +44,14 @@ function createAdminIntegration(express, appDir) {
     if(lim.perUser>0 && await store.countUsage(since,user)>=lim.perUser) return {allowed:false,message:'Llegaste a tu límite diario de patrones. Vuelve mañana.'};
     return {allowed:true};
   }
+  async function reservePattern(user) {
+    const normalized = String(user || '').trim().slice(0,180);
+    if (!normalized) return { allowed: false, message: 'Identificador de usuario no válido.' };
+    return store.reserveUsage(normalized, startOfDay(), await limits());
+  }
+  async function finishPattern(id, ok, err) {
+    if (id) await store.finishUsage(id, ok, err ? redact(err) : null);
+  }
   async function recordUsage(user,ok,err) { await store.addUsage({ts:Date.now(),user:String(user||'unknown').slice(0,180),ok:Boolean(ok),err:err?redact(err):null}); }
   router.get('/admin',(req,res)=>res.sendFile(path.join(appDir,'public','admin.html')));
   router.get('/admin-config-status',(req,res)=>res.status(200).json({configured}));
@@ -85,6 +93,6 @@ function createAdminIntegration(express, appDir) {
     await store.set('daily_cap',int(req.body?.daily,50,0,100000));await store.set('user_cap',int(req.body?.perUser,3,0,1000));
     res.json({ok:true,limits:await limits()});
   });
-  return {router,store,getApiKey,checkLimit,recordUsage,init:()=>store.init(),isConfigured:configured};
+  return {router,store,getApiKey,checkLimit,reservePattern,finishPattern,recordUsage,init:()=>store.init(),isConfigured:configured};
 }
 module.exports = { createAdminIntegration };
