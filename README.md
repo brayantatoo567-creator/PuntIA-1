@@ -83,3 +83,16 @@ La aplicación contiene el caso de aceptación `PUNTIA-PANDA-001` para un amigur
 - El PDF de patrón se genera mediante la opción de impresión del navegador: selecciona **Guardar como PDF**.
 - Las pruebas automatizadas no sustituyen pruebas de uso real en Android ni una muestra tejida.
 
+
+
+## Panel administrativo privado
+
+PuntIA incorpora un panel en `/admin`, montado sobre el servidor Express existente. Permite guardar una clave de OpenAI cifrada con AES-256-GCM, probar su conexión, establecer topes diarios de generación y revisar errores recientes. La clave guardada se utiliza como alternativa a `OPENAI_API_KEY` para chat, generación de patrones y diagnóstico visual; si la variable de entorno está definida, tiene prioridad.
+
+Configura en el hosting:
+
+- `ADMIN_PASSWORD`: contraseña de administración (recomendado 12 caracteres o más).
+- `ENCRYPTION_KEY`: 32 bytes en hexadecimal (64 caracteres). Genera una con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` y conserva una copia segura; cambiarla impide descifrar la clave guardada.
+- `DATABASE_URL`: PostgreSQL/Neon recomendado para persistencia compartida. Sin ella se usa archivo local; monta un volumen persistente y define `PUNTIA_DATA_DIR`.
+
+Después del despliegue abre `/admin`, inicia sesión, guarda la clave y pulsa **Probar conexión**. No pegues claves en el repositorio ni en el chat.
