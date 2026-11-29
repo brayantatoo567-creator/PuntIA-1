@@ -12,7 +12,12 @@
     const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
     if (!('DecompressionStream' in window)) throw new Error('Este navegador no admite la apertura del catálogo comprimido. Actualiza Chrome.');
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return JSON.parse(await new Response(stream).text());
+    const catalog = JSON.parse(await new Response(stream).text());
+    const extraResponse = await fetch('/cuaderno-patrones-adicionales.json', {cache:'no-cache'});
+    if (!extraResponse.ok) throw new Error('No se pudo cargar el segundo lote del cuaderno (' + extraResponse.status + ').');
+    const extra = await extraResponse.json();
+    catalog.notebookBatch.pages.push(...extra.pages);
+    return catalog;
   }
   function addLibraryPage(data) {
     const nav = document.getElementById('desktopNav');
@@ -43,17 +48,17 @@
     const render = () => {
       const query = document.getElementById('amlib-search').value.trim().toLocaleLowerCase('es');
       const items = all.filter(item => (filter === 'all' || item.kind === filter) &&
-        [item.title,item.category,item.level,item.source,item.note].join(' ').toLocaleLowerCase('es').includes(query));
+        [item.title,item.category,item.level,item.source,item.note,item.sourcePage,item.status].join(' ').toLocaleLowerCase('es').includes(query));
       document.getElementById('amlib-count').textContent = items.length + ' resultados · ' + data.originalPatterns.length + ' patrones originales · ' + data.references.length + ' referencias · ' + data.notebookBatch.pages.length + ' hojas manuscritas';
       const grid = document.getElementById('amlib-grid');
       grid.innerHTML = items.map(item => {
         const isOriginal = item.kind === 'original';
         const isReference = item.kind === 'reference';
-        const status = isOriginal ? 'Pendiente de validación' : isReference ? 'Referencia externa · licencia por revisar' : 'Pendiente de transcripción';
+        const status = isOriginal ? 'Pendiente de validación' : isReference ? 'Referencia externa · licencia por revisar' : item.status === 'transcripcion_parcial' ? 'Transcripción parcial · cotejo pendiente' : item.status === 'pendiente_identificacion' ? 'Pendiente de identificar' : 'Pendiente de transcripción';
         let detail = '';
         if (isOriginal) detail = '<details><summary>Abrir instrucciones del patrón</summary><div class="amlib-text">' + esc(item.text) + '</div><button class="amlib-action" type="button" data-copy="' + esc(item.id) + '">Copiar instrucciones</button></details>';
         if (isReference) detail = '<a class="amlib-action amlib-link" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Consultar fuente: ' + esc(item.source) + ' ↗</a><div class="amlib-meta">' + esc(item.linkType || 'Consulta externa') + '</div>';
-        if (!isOriginal && !isReference) detail = '<div class="amlib-meta">' + esc(item.note) + '</div>';
+        if (!isOriginal && !isReference) detail = '<div class="amlib-meta">' + esc(item.note) + '</div>' + (item.sourcePage ? '<div class="amlib-meta">Hoja fuente: ' + esc(item.sourcePage) + '</div>' : '');
         return '<article class="amlib-card"><h3>' + esc(item.title) + '</h3><div class="amlib-meta">' + esc(item.category || item.level || (isReference ? '' : 'Fuente manuscrita')) + (item.level && item.category ? ' · ' + esc(item.level) : '') + '</div><span class="amlib-status">' + status + '</span>' + detail + '</article>';
       }).join('') || '<div class="amlib-empty">No hay resultados con esa búsqueda.</div>';
     };
