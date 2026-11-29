@@ -15,7 +15,7 @@ const adminIntegration=createAdminIntegration(express,__dirname);
 app.use(adminIntegration.router);
 app.use(express.static(path.join(__dirname,'public')));
 let cachedClient=null,cachedApiKey=null;
-async function getClient(){const apiKey=process.env.OPENAI_API_KEY||await adminIntegration.getApiKey();if(!apiKey)return null;if(apiKey!==cachedApiKey){cachedApiKey=apiKey;cachedClient=new OpenAI({apiKey,timeout:Number(process.env.OPENAI_TIMEOUT_MS||45000),maxRetries:0});}return cachedClient;}
+async function getClient(){const apiKey=await adminIntegration.getApiKey()||process.env.OPENAI_API_KEY;if(!apiKey)return null;if(apiKey!==cachedApiKey){cachedApiKey=apiKey;cachedClient=new OpenAI({apiKey,timeout:Number(process.env.OPENAI_TIMEOUT_MS||45000),maxRetries:0});}return cachedClient;}
 const TEXT_MODEL=process.env.OPENAI_MODEL||'gpt-4o-mini';
 const VISION_MODEL=process.env.OPENAI_VISION_MODEL||'gpt-4o';
 const SYSTEM=`Eres PuntIA, asistente experto en crochet y amigurumi. Responde en español claro. Ayuda con patrones, conteos, materiales, técnicas, corrección de errores y enseñanza. No inventes que una foto fue analizada si no la recibiste. Cuando generes patrones, usa abreviaturas comunes (AM, pb, aum, dis), vueltas numeradas y conteos finales.`;
