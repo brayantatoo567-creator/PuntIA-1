@@ -103,6 +103,6 @@ Después del despliegue abre `/admin`, inicia sesión, guarda la clave y pulsa *
 La interfaz incorpora una biblioteca con:
 - 50 referencias de personajes y sus páginas de consulta externas (no son patrones descargados).
 - 3 patrones originales en texto: Fantasmita Kawaii, Robotito Cobre y Mago de las Estrellas. Se muestran como pendientes de validación matemática y prueba tejida.
-- 10 hojas de un cuaderno manuscrito registradas como material pendiente de transcripción. Las fotografías originales no se publican dentro de la app en esta versión; las instrucciones no legibles no se reconstruyen ni se inventan.
+- 20 hojas de un cuaderno manuscrito registradas como material pendiente de transcripción. Las fotografías originales no se publican dentro de la app en esta versión; las instrucciones no legibles no se reconstruyen ni se inventan.
 
 La biblioteca permite buscar, filtrar por tipo, abrir instrucciones originales y copiar el texto. Las referencias de terceros requieren revisión individual de licencias antes de adaptación, almacenamiento o redistribución. El catálogo se comprime como texto Base64/Gzip para mantener ligera la descarga y se valida mediante tests/amigurumi-library.test.cjs.
