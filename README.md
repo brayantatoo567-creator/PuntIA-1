@@ -58,7 +58,7 @@ Configura estas variables en el backend:
 - `PUNTIA_ALLOWED_ORIGINS` (opcional; orígenes web permitidos separados por comas; Capacitor Android ya permite `https://localhost`).
 - `DIAGNOSTICS_TOKEN` (opcional; habilita el diagnóstico administrativo protegido).
 
-**Persistencia:** la memoria se escribe en un archivo JSON. En Railway, monta un volumen persistente y configura `PUNTIA_DATA_DIR` con la ruta de montaje. Sin volumen persistente, la memoria puede perderse al recrear el contenedor. Para producción con múltiples instancias, migra la memoria a una base de datos compartida.
+**Persistencia:** si `DATABASE_URL` está configurada, la memoria conversacional se guarda en PostgreSQL (`puntia_memory` y `puntia_memory_sessions`) y sobrevive a reinicios y despliegues. Sin `DATABASE_URL`, usa un archivo JSON bajo `PUNTIA_DATA_DIR` (o `data/`); ese modo requiere un volumen persistente en hosting. La interfaz de proyectos sigue guardando nombres en el almacenamiento local del navegador.
 
 ## Aplicación Android
 
@@ -79,7 +79,8 @@ La aplicación contiene el caso de aceptación `PUNTIA-PANDA-001` para un amigur
 
 - El diagnóstico visual requiere una imagen válida y un modelo de visión habilitado.
 - La IA requiere clave, permisos y cuota de API.
-- El guardado de memoria en archivo requiere almacenamiento persistente en hosting.
+- Sin `DATABASE_URL`, el guardado de memoria en archivo requiere almacenamiento persistente en hosting.
+- Los nombres de proyectos visibles en la biblioteca se guardan localmente en el navegador; todavía no se sincronizan entre dispositivos.
 - El PDF de patrón se genera mediante la opción de impresión del navegador: selecciona **Guardar como PDF**.
 - Las pruebas automatizadas no sustituyen pruebas de uso real en Android ni una muestra tejida.
 
