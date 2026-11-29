@@ -32,7 +32,7 @@ function postgresStore(connectionString) {
     },
     async getRecent(sessionId, limit = 50) {
       const result = await pool.query(
-        'SELECT content, category, created_at FROM (SELECT id, content, category, created_at FROM puntia_memory WHERE session_id=$1 ORDER BY created_at DESC, id DESC LIMIT $2) recent ORDER BY created_at ASC',
+        'SELECT content, category, created_at FROM (SELECT id, content, category, created_at FROM puntia_memory WHERE session_id=$1 ORDER BY created_at DESC, id DESC LIMIT $2) recent ORDER BY created_at ASC, id ASC',
         [sessionId, Math.max(1, Math.min(200, Number(limit) || 50))]
       );
       return result.rows.map(row => ({ content: row.content, category: row.category, createdAt: new Date(row.created_at).toISOString() }));
