@@ -46,15 +46,25 @@ test('panel admin: autenticación, cifrado, límites y registro', async () => {
     response = await fetch(base + '/api/admin/limits', {method:'PUT',headers,body:JSON.stringify({daily:2,perUser:1})});
     assert.equal(response.status, 200);
     assert.equal((await admin.checkLimit('test-user')).allowed, true);
-    await admin.recordUsage('test-user', true);
-    assert.equal((await admin.checkLimit('test-user')).allowed, false, 'debe respetar el límite por usuario');
+    const firstReservation = await admin.reservePattern('test-user');
+    assert.equal(firstReservation.allowed, true, 'debe reservar el primer patrón');
+    await admin.finishPattern(firstReservation.id, true);
+    assert.equal((await admin.checkLimit('test-user')).allowed, false, 'debe respetar el límite por sesión');
+    const secondReservation = await admin.reservePattern('another-session');
+    assert.equal(secondReservation.allowed, true, 'otra sesión puede consumir el segundo cupo global');
+    await admin.finishPattern(secondReservation.id, true);
+    const thirdReservation = await admin.reservePattern('third-session');
+    assert.equal(thirdReservation.allowed, false, 'el límite global debe bloquear el tercer patrón');
+    const failedReservation = await admin.reservePattern('failed-session');
+    assert.equal(failedReservation.allowed, false, 'no debe permitir exceder el límite global');
 
     response = await fetch(base + '/api/admin/status', {headers:{cookie}});
     assert.equal(response.status, 200);
     const status = await response.json();
     assert.equal(status.hasKey, true);
     assert.equal(status.last4, apiKey.slice(-4));
-    assert.equal(status.today, 1);
+    assert.equal(status.today, 2);
+    assert.equal(Object.prototype.hasOwnProperty.call(status, 'key'), false, 'el estado nunca debe devolver la clave');
 
     response = await fetch(base + '/api/admin/key', {method:'DELETE',headers});
     assert.equal(response.status, 200);
