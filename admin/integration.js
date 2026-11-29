@@ -17,7 +17,7 @@ function createAdminIntegration(express, appDir) {
   }
   const secure = process.env.NODE_ENV === 'production';
   const failures = new Map();
-  const ip = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+  const ip = req => String(req.ip || req.socket.remoteAddress || 'unknown').trim();
   const startOfDay = () => { const d = new Date(); d.setUTCHours(0,0,0,0); return d.getTime(); };
   const int = (v,d,min,max) => { const n=parseInt(v,10); return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d; };
   const cookies = req => Object.fromEntries(String(req.headers.cookie||'').split(';').map(x=>x.trim().split('=')).filter(x=>x[0]).map(([k,...v])=>[k,v.join('=')]));
