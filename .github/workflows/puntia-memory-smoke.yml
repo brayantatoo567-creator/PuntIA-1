@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://puntia-validation-production.up.railway.app"
+          URL="https://puntia-web.onrender.com"
           for attempt in $(seq 1 24); do
             if curl -fsS --max-time 10 "$URL/api/health" -o /tmp/health.json; then
               node -e 'const h=require("/tmp/health.json"); if(!h.ok || !h.ai) process.exit(1); console.log("Production health and AI configuration OK")'
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://puntia-validation-production.up.railway.app"
+          URL="https://puntia-web.onrender.com"
           USER_ID="auditmemory${GITHUB_RUN_ID}${GITHUB_RUN_ATTEMPT}0123456789abcdef"
           export USER_ID
           CODE=$(curl -sS --max-time 150 -o /tmp/memory-chat.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$URL/api/puntia/chat" --data "$(node -e 'console.log(JSON.stringify({message:"Responde exactamente con la frase MEMORIA_AUDIT_OK",userId:process.env.USER_ID}))')")
@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://puntia-validation-production.up.railway.app"
+          URL="https://puntia-web.onrender.com"
           CODE=$(curl -sS --max-time 20 -o /tmp/memory-invalid.json -w '%{http_code}' "$URL/api/puntia/memory/demo-user")
           echo "Invalid memory ID HTTP status: $CODE"
           test "$CODE" = "404"
