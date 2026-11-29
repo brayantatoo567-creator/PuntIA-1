@@ -1,0 +1,12 @@
+'use strict';
+const $=id=>document.getElementById(id);
+async function api(method,url,body){const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'puntia-admin'},body:body?JSON.stringify(body):undefined});let data={};try{data=await r.json()}catch{}return{status:r.status,data};}
+const say=(id,text,ok)=>{const e=$(id);e.textContent=text;e.className='msg '+(ok?'ok':'bad');};
+async function load(){const {status,data}=await api('GET','/api/admin/status');if(status===401||status===503){$('login').hidden=false;$('panel').hidden=true;if(status===503)say('loginMsg',data.error,false);return;}$('login').hidden=true;$('panel').hidden=false;$('keyState').textContent=!data.hasKey?'Sin clave guardada':data.keyReadable?'Clave guardada: ••••'+data.last4:'Clave guardada pero no se puede descifrar. Revisa ENCRYPTION_KEY.';$('daily').value=data.limits.daily;$('perUser').value=data.limits.perUser;$('today').textContent=data.today;const ul=$('errors');ul.textContent='';if(!data.errors.length){const li=document.createElement('li');li.textContent='Sin errores recientes';ul.appendChild(li);}data.errors.forEach(e=>{const li=document.createElement('li');li.textContent=new Date(e.ts).toLocaleString()+' — '+e.err;ul.appendChild(li);});}
+$('btnLogin').onclick=async()=>{const{status,data}=await api('POST','/api/admin/login',{password:$('pass').value});$('pass').value='';if(status===200){say('loginMsg','',true);load();}else say('loginMsg',data.error||'Error',false);};
+$('pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnLogin').click();});
+$('btnSave').onclick=async()=>{const{status,data}=await api('PUT','/api/admin/key',{key:$('key').value});$('key').value='';if(status===200){say('keyMsg','Clave guardada. Prueba la conexión.',true);load();}else say('keyMsg',data.error||'Error',false);};
+$('btnTest').onclick=async()=>{say('keyMsg','Probando conexión…',true);const{data}=await api('POST','/api/admin/test');say('keyMsg',data.message||data.error||'Error',!!data.ok);};
+$('btnDel').onclick=async()=>{if(!confirm('¿Borrar la clave guardada?'))return;await api('DELETE','/api/admin/key');say('keyMsg','Clave borrada.',true);load();};
+$('btnLimits').onclick=async()=>{const{status,data}=await api('PUT','/api/admin/limits',{daily:$('daily').value,perUser:$('perUser').value});say('limMsg',status===200?'Límites guardados.':data.error||'Error',status===200);};
+$('btnRefresh').onclick=load;$('btnLogout').onclick=async()=>{await api('POST','/api/admin/logout');load();};load();
