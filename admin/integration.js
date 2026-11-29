@@ -67,8 +67,8 @@ function createAdminIntegration(express, appDir) {
     next();
   });
   router.get('/api/admin/status',async(req,res)=>{
-    const stored=await store.get('openai_key_enc'),apiKey=await getApiKey();
-    res.set('Cache-Control','no-store').json({hasKey:Boolean(stored),keyReadable:Boolean(apiKey),last4:apiKey?apiKey.slice(-4):null,limits:await limits(),today:await store.countUsage(startOfDay()),errors:(await store.recentErrors(10)).map(e=>({ts:e.ts,err:redact(e.err||'')})),storage:store.kind});
+    const stored=await store.get('openai_key_enc'),apiKey=await getApiKey()||process.env.OPENAI_API_KEY||null;
+    res.set('Cache-Control','no-store').json({hasKey:Boolean(stored||process.env.OPENAI_API_KEY),keyReadable:Boolean(apiKey),keySource:stored?'panel':(process.env.OPENAI_API_KEY?'environment':null),last4:apiKey?apiKey.slice(-4):null,limits:await limits(),today:await store.countUsage(startOfDay()),errors:(await store.recentErrors(10)).map(e=>({ts:e.ts,err:redact(e.err||'')})),storage:store.kind});
   });
   router.put('/api/admin/key',async(req,res)=>{
     const k=String(req.body?.key||'').trim();
@@ -77,7 +77,7 @@ function createAdminIntegration(express, appDir) {
   });
   router.delete('/api/admin/key',async(req,res)=>{await store.del('openai_key_enc');res.json({ok:true});});
   router.post('/api/admin/test',async(req,res)=>{
-    const apiKey=await getApiKey();if(!apiKey)return res.status(400).json({ok:false,message:'Aún no hay clave guardada.'});
+    const apiKey=await getApiKey()||process.env.OPENAI_API_KEY;if(!apiKey)return res.status(400).json({ok:false,message:'No hay una clave de OpenAI configurada.'});
     try { await ai.testKey(apiKey);return res.json({ok:true,message:'Conexión correcta con OpenAI.'}); }
     catch(e){return res.json({ok:false,code:e.code||'error',message:redact(e.message)});}
   });
