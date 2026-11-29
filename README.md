@@ -87,7 +87,7 @@ La aplicación contiene el caso de aceptación `PUNTIA-PANDA-001` para un amigur
 
 ## Panel administrativo privado
 
-PuntIA incorpora un panel en `/admin`, montado sobre el servidor Express existente. Permite guardar una clave de OpenAI cifrada con AES-256-GCM, probar su conexión, establecer topes diarios de generación y revisar errores recientes. La clave guardada se utiliza como alternativa a `OPENAI_API_KEY` para chat, generación de patrones y diagnóstico visual; si la variable de entorno está definida, tiene prioridad.
+PuntIA incorpora un panel en `/admin`, montado sobre el servidor Express existente. Permite guardar una clave de OpenAI cifrada con AES-256-GCM, probar su conexión, establecer topes diarios de generación y revisar errores recientes. La clave guardada desde el panel tiene prioridad para chat, generación de patrones y diagnóstico visual. Si no hay una clave guardada, PuntIA usa `OPENAI_API_KEY` como alternativa.
 
 Configura en el hosting:
 
