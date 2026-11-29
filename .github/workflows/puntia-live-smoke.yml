@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   live-ai-smoke:
-    if: ${{ vars.PUNTIA_API_BASE_URL != '' }}
+    if: true
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -22,7 +22,7 @@ jobs:
       - name: Wait for configured live health endpoint
         shell: bash
         env:
-          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL }}
+          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
         run: |
           set -euo pipefail
           URL="${PUNTIA_API_BASE_URL%/}"
@@ -38,25 +38,29 @@ jobs:
           exit 1
       - name: Test real AI chat
         env:
-          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL }}
+          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
         run: |
           set -euo pipefail
           URL="${PUNTIA_API_BASE_URL%/}"
-          CODE=$(curl -sS --max-time 150 -o /tmp/chat.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$URL/api/puntia/chat" --data '{"message":"Responde en español en una frase breve: ¿qué es un punto bajo en crochet?"}')
+          USER_ID="puntia-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-0123456789abcdef"
+          export USER_ID
+          CODE=$(curl -sS --max-time 150 -o /tmp/chat.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$URL/api/puntia/chat" --data "$(node -e 'console.log(JSON.stringify({message:"Responde en español en una frase breve: ¿qué es un punto bajo en crochet?",userId:process.env.USER_ID}))')")
           test "$CODE" = "200"
           node -e 'const r=require("/tmp/chat.json"); if(typeof r.reply!=="string" || r.reply.trim().length<10) throw Error("Chat response empty"); console.log("PASS: live chat",r.reply.length,"characters")'
       - name: Generate a real amigurumi pattern
         env:
-          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL }}
+          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
         run: |
           set -euo pipefail
           URL="${PUNTIA_API_BASE_URL%/}"
-          CODE=$(curl -sS --max-time 150 -o /tmp/pattern.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$URL/api/puntia/generate-pattern" --data '{"name":"conejito amigurumi de prueba","level":"Principiante","height":"12 cm","style":"simple y tierno"}')
+          USER_ID="puntia-pattern-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-0123456789abcdef"
+          export USER_ID
+          CODE=$(curl -sS --max-time 150 -o /tmp/pattern.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$URL/api/puntia/generate-pattern" --data "$(node -e 'console.log(JSON.stringify({name:"conejito amigurumi de prueba",level:"Principiante",height:"12 cm",style:"simple y tierno",userId:process.env.USER_ID}))')")
           if [ "$CODE" != "200" ]; then cat /tmp/pattern.json; exit 1; fi
           node -e 'const p=String(require("/tmp/pattern.json").pattern||""); if(p.length<80 || !/material/i.test(p) || !/ronda|vuelta/i.test(p)) process.exit(1); console.log("PASS: pattern structure")'
       - name: Test real image diagnosis
         env:
-          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL }}
+          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
         run: |
           set -euo pipefail
           URL="${PUNTIA_API_BASE_URL%/}"
@@ -78,7 +82,7 @@ jobs:
           if [ "$CODE" != "200" ]; then cat /tmp/diagnose.json; exit 1; fi
           node -e 'const a=String(require("/tmp/diagnose.json").analysis||""); if(a.length<10) process.exit(1); console.log("PASS: image diagnosis",a.length,"characters")'
   live-smoke-not-configured:
-    if: ${{ vars.PUNTIA_API_BASE_URL == '' }}
+    if: false
     runs-on: ubuntu-latest
     steps:
       - run: echo "Live AI tests skipped. Configure repository variable PUNTIA_API_BASE_URL with the real HTTPS backend URL."
