@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "source": "Cuaderno manuscrito del usuario; fotografías recibidas en esta conversación.",
+  "policy": "Transcripción conservadora: no reconstruir texto ilegible ni corregir conteos originales. Verificar cada patrón con la persona autora antes de publicarlo como patrón validado.",
+  "pages": [
+    {
+      "id": "cuaderno-capibara-2026-01",
+      "title": "Capibara",
+      "category": "Amigurumi · cuerpo, brazos, patas y orejas",
+      "sourcePage": "1000270242.jpg",
+      "status": "transcripcion_parcial",
+      "note": "Se distinguen las secciones del cuerpo, brazos x2, patas x2 y orejas. La secuencia del cuerpo contiene vueltas numeradas hasta la 37; algunos aumentos, disminuciones y conteos requieren cotejo visual antes de publicarse como instrucciones."
+    },
+    {
+      "id": "cuaderno-flakodon-2026-02",
+      "title": "Flakodon (título por confirmar)",
+      "category": "Amigurumi · cabeza",
+      "sourcePage": "1000270243.jpg",
+      "status": "transcripcion_parcial",
+      "note": "La hoja muestra una sección titulada «Flakodon» (lectura probable) y otra titulada «Cabeza». Se alcanzan a distinguir referencias a cerrar, cambiar color y conteos de puntos, pero el nombre y varias cifras necesitan confirmación."
+    },
+    {
+      "id": "cuaderno-gaty-2026-03",
+      "title": "Gaty",
+      "category": "Amigurumi · cuerpo y corazón",
+      "sourcePage": "1000270244.jpg",
+      "status": "transcripcion_parcial",
+      "note": "Se distinguen los apartados «Azul celeste», «Parte inferior Amarillo» y «Corazón rosa palo». La hoja incluye vueltas, puntos bajos, aumentos y cadenas; quedan cifras y abreviaturas por cotejar."
+    },
+    {
+      "id": "cuaderno-medida-2026-04",
+      "title": "Página de medida: 28 cm de diámetro",
+      "category": "Medidas / pieza circular",
+      "sourcePage": "1000270247.jpg",
+      "status": "pendiente_identificacion",
+      "note": "La anotación visible indica «28 cm diámetro». La orientación y el contexto no permiten identificar con seguridad a qué proyecto o pieza pertenece; se conserva como referencia independiente."
+    },
+    {
+      "id": "cuaderno-rumi-adornos-2026-05",
+      "title": "Rumi K-pop · adornos y ojos",
+      "category": "Accesorios / detalles",
+      "sourcePage": "1000270245.jpg",
+      "status": "transcripcion_parcial",
+      "note": "Se leen los apartados «15 cadenas», «Adorno 2» y «Ojos», además de instrucciones de tejido y conteos. La fotografía parece corresponder a detalles o continuación de un proyecto; falta confirmar su relación exacta con Rumi K-pop."
+    },
+    {
+      "id": "cuaderno-virgo-maria-2026-06",
+      "title": "Virgo María",
+      "category": "Amigurumi · cuerpo y detalles",
+      "sourcePage": "1000270248.jpg",
+      "status": "transcripcion_parcial",
+      "note": "Se distingue el título «Virgo María». Hay una secuencia de vueltas y notas de cambio de color, cabello y detalles. La densidad de escritura impide certificar todos los conteos sin una toma más cercana."
+    },
+    {
+      "id": "cuaderno-caballo-2026-07",
+      "title": "Caballo",
+      "category": "Amigurumi · cabeza, patas y cuerpo",
+      "sourcePage": "1000270249.jpg",
+      "status": "transcripcion_parcial",
+      "note": "Se distingue el título «Caballo» y varias secciones de piezas, uniones y relleno. Las instrucciones están escritas en varias orientaciones y algunos números no son inequívocos."
+    },
+    {
+      "id": "cuaderno-jabe-2026-08",
+      "title": "Jabe (título por confirmar)",
+      "category": "Amigurumi · cuerpo y brazos",
+      "sourcePage": "1000270250.jpg",
+      "status": "transcripcion_parcial",
+      "note": "El encabezado parece decir «Jabe». Se observan vueltas, cambios de color y una sección de brazos. Confirmar el nombre y cotejar los conteos antes de convertirlo en patrón utilizable."
+    },
+    {
+      "id": "cuaderno-pagina-mimo-2026-09",
+      "title": "Página de proyecto · título por confirmar",
+      "category": "Amigurumi · cabeza y detalles",
+      "sourcePage": "1000270251.jpg",
+      "status": "transcripcion_parcial",
+      "note": "La hoja contiene instrucciones de cabeza, cabello y detalles, pero el título no se puede leer con suficiente certeza. Se conserva como página de proyecto sin asignarle un nombre definitivo."
+    },
+    {
+      "id": "cuaderno-continuacion-2026-10",
+      "title": "Página de continuación / medidas y adornos",
+      "category": "Notas de tejido",
+      "sourcePage": "1000270246.jpg",
+      "status": "pendiente_identificacion",
+      "note": "La hoja contiene anotaciones de vueltas, medidas y piezas complementarias. No hay un título de patrón legible; falta vincularla al proyecto correcto."
+    }
+  ]
+}
