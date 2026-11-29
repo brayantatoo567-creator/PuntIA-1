@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "npm run test:panda && node tests/pattern-math.cjs && node --test tests/admin.integration.test.cjs tests/cors-policy.test.cjs tests/memory-store.test.cjs",
+    "test": "npm run test:panda && node tests/pattern-math.cjs && node --test tests/admin.integration.test.cjs tests/cors-policy.test.cjs tests/memory-store.test.cjs && node --check public/biblioteca-amigurumi.js && node --test tests/amigurumi-library.test.cjs",
     "test:panda": "node --test tests/panda-acceptance.test.cjs"
   },
   "engines": {
