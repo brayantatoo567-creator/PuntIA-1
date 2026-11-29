@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "npm run test:panda && node tests/pattern-math.cjs",
+    "test": "npm run test:panda && node tests/pattern-math.cjs && node --test tests/admin.integration.test.cjs",
     "test:panda": "node --test tests/panda-acceptance.test.cjs"
   },
   "engines": {
@@ -15,6 +15,7 @@
     "express": "^5.1.0",
     "multer": "^2.0.2",
     "openai": "^6.0.0",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "pg": "^8.16.3"
   }
 }

@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 /data/puntia-memory.json
 /data/puntia-memory.json.tmp
+
+/admin/data/
+/data/admin-store.json
