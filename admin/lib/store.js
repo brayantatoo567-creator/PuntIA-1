@@ -20,6 +20,13 @@ function fileStore(file) {
     async del(k) { delete db.settings[k]; save(); },
     async addUsage(u) { db.usage.push({ id: crypto.randomUUID(), ...u }); if (db.usage.length > 5000) db.usage.splice(0, db.usage.length - 5000); save(); },
     async reserveUsage(user, since, limits) {
+      const now = Date.now();
+      for (const row of db.usage) {
+        if (row.ok && row.err === '__pending__' && row.ts < now - 180000) {
+          row.ok = false;
+          row.err = 'reservation_expired';
+        }
+      }
       const today = db.usage.filter(u => u.ts >= since && u.ok).length;
       const mine = db.usage.filter(u => u.ts >= since && u.ok && u.user === user).length;
       if (limits.daily > 0 && today >= limits.daily) return { allowed: false, message: 'Se alcanzó el límite diario de patrones. Vuelve mañana.' };
@@ -57,6 +64,7 @@ function pgStore(url) {
       try {
         await client.query('BEGIN');
         await client.query("SELECT pg_advisory_xact_lock(hashtext('puntia-pattern-quota'), hashtext($1))", [String(since)]);
+        await client.query("UPDATE usage_log SET ok=false, err='reservation_expired' WHERE ts < $1 AND ok=true AND err='__pending__'", [Date.now() - 180000]);
         const all = await client.query('SELECT COUNT(*)::int c FROM usage_log WHERE ts >= $1 AND ok=true', [since]);
         const mine = await client.query('SELECT COUNT(*)::int c FROM usage_log WHERE ts >= $1 AND usr=$2 AND ok=true', [since, user]);
         if (limits.daily > 0 && all.rows[0].c >= limits.daily) {
