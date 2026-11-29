@@ -29,7 +29,7 @@ jobs:
           java-version: "21"
       - name: Validate API URL configuration
         env:
-          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL }}
+          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
         run: |
           if [ -z "$PUNTIA_API_BASE_URL" ]; then
             echo "::error::Configura PUNTIA_API_BASE_URL con la URL HTTPS real del backend."
@@ -42,7 +42,7 @@ jobs:
           npm install --no-save --no-audit --no-fund @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
       - name: Prepare Android web assets
         env:
-          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL }}
+          PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
         run: |
           rm -rf www
           cp -R public www
