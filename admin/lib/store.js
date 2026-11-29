@@ -23,7 +23,7 @@ function fileStore(file) {
 }
 function pgStore(url) {
   const { Pool } = require('pg');
-  const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false }, max: 5 });
+  const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: true }, max: 5 });
   return {
     kind: 'postgres',
     async init() {
