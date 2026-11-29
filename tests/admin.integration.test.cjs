@@ -69,6 +69,25 @@ test('panel admin: autenticación, cifrado, límites y registro', async () => {
     response = await fetch(base + '/api/admin/key', {method:'DELETE',headers});
     assert.equal(response.status, 200);
     assert.equal(await admin.getApiKey(), null);
+
+    response = await fetch(base + '/api/admin/limits', {method:'PUT',headers,body:JSON.stringify({daily:3,perUser:1})});
+    assert.equal(response.status, 200);
+    const abandoned = await admin.reservePattern('abandoned-session');
+    assert.equal(abandoned.allowed, true);
+    const realNow = Date.now;
+    let recovered;
+    try {
+      Date.now = () => realNow() + 180001;
+      recovered = await admin.reservePattern('recovered-session');
+    } finally {
+      Date.now = realNow;
+    }
+    assert.equal(recovered.allowed, true, 'una reserva abandonada debe liberar el cupo después de tres minutos');
+    await admin.finishPattern(recovered.id, true);
+    const persisted = JSON.parse(await fs.readFile(path.join(dir, 'admin-store.json'), 'utf8'));
+    const expired = persisted.usage.find(row => row.id === abandoned.id);
+    assert.equal(expired.ok, false);
+    assert.equal(expired.err, 'reservation_expired');
   } finally {
     await new Promise(resolve => server.close(resolve));
     await fs.rm(dir, {recursive:true,force:true});
