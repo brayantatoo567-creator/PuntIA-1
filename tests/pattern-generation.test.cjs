@@ -48,8 +48,8 @@ test('pattern validation still rejects a broken round sequence inside one piece'
     'PIEZA: Cabeza',
     'Vuelta 1: 6 pb (6)',
     'Vuelta 2: 6 aum (12)',
-    'Vuelta 3: 5 pb (11)'
+    'Vuelta 3: 6 pb (6)'
   ].join('\n'));
   assert.equal(result.invalidRounds,1);
-  assert.match(result.results[2].reason,/consume 5 puntos/);
+  assert.match(result.results[2].reason,/consume 6 puntos/);
 });
