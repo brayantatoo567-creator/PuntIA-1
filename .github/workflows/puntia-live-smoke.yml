@@ -57,7 +57,7 @@ jobs:
           export USER_ID
           CODE=$(curl -sS --max-time 150 -o /tmp/pattern.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST "$URL/api/puntia/generate-pattern" --data "$(node -e 'console.log(JSON.stringify({name:"conejito amigurumi de prueba",level:"Principiante",height:"12 cm",style:"simple y tierno",userId:process.env.USER_ID}))')")
           if [ "$CODE" != "200" ]; then cat /tmp/pattern.json; exit 1; fi
-          node -e 'const p=String(require("/tmp/pattern.json").pattern||""); if(p.length<80 || !/material/i.test(p) || !/ronda|vuelta/i.test(p)) process.exit(1); console.log("PASS: pattern structure")'
+          node -e 'const r=require("/tmp/pattern.json"); const p=String(r.pattern||""); const v=r.validation||{}; if(p.length<80 || !/material/i.test(p) || !/vuelta/i.test(p) || !/PIEZA\\s*:/i.test(p)) throw Error("Pattern is incomplete or lacks explicit piece sections"); if(r.approved!==true || !v.checkedRounds || v.invalidRounds!==0 || v.unverifiedRounds!==0 || v.validRounds!==v.checkedRounds) throw Error("Pattern failed round-by-round arithmetic/continuity approval: "+JSON.stringify(v)); console.log("PASS: approved pattern",v.checkedRounds,"rounds; repair attempts:",r.repairAttempts)'
       - name: Test real image diagnosis
         env:
           PUNTIA_API_BASE_URL: ${{ vars.PUNTIA_API_BASE_URL || 'https://puntia-web.onrender.com' }}
