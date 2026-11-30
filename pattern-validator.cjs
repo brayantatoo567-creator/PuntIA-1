@@ -17,7 +17,13 @@ function calculateRound(line) {
   if(!total) return {status:'unverified',reason:'No hay total final entre paréntesis.'};
   const expected=Number(total[1]);
   const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:(?:ronda|vuelta)\s*\d+\s*[:.)-]?|\d+\s*:)\s*/,'').trim();
-  const counts=parseInstruction(instruction);
+  // Color-change notes do not alter stitch counts; remove only these non-count directives.
+  const countableInstruction=instruction
+    .replace(/,?\s*cambiar\s+(?:a|al)\s+color\s+[a-záéíóúñ]+/gi,'')
+    .replace(/,?\s*cambia\s+(?:a|al)\s+color\s+[a-záéíóúñ]+/gi,'')
+    .replace(/,?\s*cambio\s+de\s+color\s+(?:a|al)?\s*[a-záéíóúñ]+/gi,'')
+    .replace(/,\s*,/g,',').replace(/^,|,$/g,'').trim();
+  const counts=parseInstruction(countableInstruction);
   if(!counts) return {status:'unverified',expected,reason:'Notación de ronda no reconocida.'};
   const status=counts.produced===expected?'valid':'invalid';
   return {status,expected,actual:counts.produced,consumed:counts.consumed,produced:counts.produced,...(status==='invalid'?{reason:'El total declarado es '+expected+', pero las instrucciones producen '+counts.produced+'.'}:{})};
