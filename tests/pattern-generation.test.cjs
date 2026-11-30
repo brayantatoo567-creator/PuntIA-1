@@ -63,7 +63,7 @@ test('pattern validator accepts Markdown bullets and bold round labels but ignor
     'MONTAJE:',
     '1. Rellena el cuerpo y la cabeza con relleno.',
     '2. Cose la cabeza al cuerpo.'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(result.checkedRounds,3);
   assert.equal(result.validRounds,3);
   assert.equal(result.invalidRounds,0);
@@ -74,7 +74,7 @@ test('compact numeric colon labels are accepted, but numbered assembly sentences
     '1: 6 pb (6)',
     '2: 6 aum (12)',
     '1. Rellena la pieza con fibra.'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(result.checkedRounds,2);
   assert.equal(result.validRounds,2);
   assert.equal(result.unverifiedRounds,0);
