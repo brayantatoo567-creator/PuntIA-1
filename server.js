@@ -80,11 +80,12 @@ app.post('/api/puntia/generate-pattern',async(req,res)=>{
     if(pattern.length<80)throw new Error('La respuesta generada fue demasiado corta.');
     let validation=validatePattern(pattern);
     let repairAttempts=0;
-    if(!isPatternApproved(validation)){
-      pattern=await responseText([{role:'user',content:buildPatternRepairPrompt({name,pattern,validation})}]);
-      if(pattern.length<80)throw new Error('La corrección automática devolvió una respuesta demasiado corta.');
+    while(!isPatternApproved(validation)&&repairAttempts<2){
+      const repairedPattern=await responseText([{role:'user',content:buildPatternRepairPrompt({name,pattern,validation})}]);
+      if(repairedPattern.length<80)throw new Error('La corrección automática devolvió una respuesta demasiado corta.');
+      pattern=repairedPattern;
       validation=validatePattern(pattern);
-      repairAttempts=1;
+      repairAttempts++;
     }
     await adminIntegration.finishPattern(reservationId,true);
     reservationId=null;
