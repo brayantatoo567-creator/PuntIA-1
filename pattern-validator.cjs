@@ -37,7 +37,8 @@ function validatePattern(pattern) {
     // Accept Vuelta/Ronda N: and the compact user format N:, but never assembly lists like "1. Rellena...".
     if(!/^(?:(?:ronda|vuelta)\s*\d+\s*[:.)-]?|\d+\s*:)/i.test(line))continue;
     const instruction=line.replace(/^\s*(?:(?:ronda|vuelta)\s*\d+\s*[:.)-]?|\d+\s*:)\s*/i,'');
-    if(!/\d+\s*(?:pb|aum|dis)\b/i.test(instruction))continue;
+    const explicitRound=/^(?:ronda|vuelta)\s*\d+/i.test(line);
+    if(!explicitRound&&!/\d+\s*(?:pb|aum|dis)\b/i.test(instruction))continue;
     const result={line:originalLine,...calculateRound(line)};
     if(result.status==='valid'&&previous!==null&&result.consumed!==previous){
       result.status='invalid';
