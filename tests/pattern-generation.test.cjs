@@ -59,7 +59,7 @@ test('pattern validator accepts Markdown bullets and bold round labels but ignor
     'PIEZA: Cabeza',
     '- Vuelta 1: 6 pb (6)',
     '**Vuelta 2: 6 aum (12)**',
-    '1. Vuelta 3: (1 pb, 1 aum) x 6 (18)',
+    'Vuelta 3: (1 pb, 1 aum) x 6 (18)',
     'MONTAJE:',
     '1. Rellena el cuerpo y la cabeza con relleno.',
     '2. Cose la cabeza al cuerpo.'
