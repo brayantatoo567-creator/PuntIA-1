@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {buildPatternPrompt,buildPatternRepairPrompt,isPatternApproved}=require('../pattern-generation.cjs');
+const {buildPatternPrompt,buildPatternRepairPrompt,isPatternApproved}=require('../pattern-generation.cjs');\nconst {validatePattern}=require('../pattern-validator.cjs');
 
 test('pattern prompt requires a round format the production auditor can parse',()=>{
   const prompt=buildPatternPrompt({name:'Conejo',level:'Principiante',height:'12 cm',style:'minimalista'});
@@ -26,4 +26,29 @@ test('repair prompt includes exact audit failures and preserves the original pat
   assert.match(prompt,/El total correcto es 12/);
   assert.match(prompt,/Vuelta 1: 6 pb \(6\)/);
   assert.match(prompt,/No elimines piezas/);
+});
+
+test('pattern validation resets continuity at each independent piece',()=>{
+  const result=validatePattern([
+    'PIEZA: Cabeza',
+    'Vuelta 1: 6 pb (6)',
+    'Vuelta 2: 6 aum (12)',
+    'PIEZA: Orejas',
+    'Vuelta 1: 6 pb (6)',
+    'Vuelta 2: 6 aum (12)'
+  ].join('\\n'));
+  assert.equal(result.checkedRounds,4);
+  assert.equal(result.validRounds,4);
+  assert.equal(result.invalidRounds,0);
+  assert.equal(result.unverifiedRounds,0);
+});
+test('pattern validation still rejects a broken round sequence inside one piece',()=>{
+  const result=validatePattern([
+    'PIEZA: Cabeza',
+    'Vuelta 1: 6 pb (6)',
+    'Vuelta 2: 6 aum (12)',
+    'Vuelta 3: 5 pb (11)'
+  ].join('\\n'));
+  assert.equal(result.invalidRounds,1);
+  assert.match(result.results[2].reason,/consume 5 puntos/);
 });
