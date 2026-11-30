@@ -61,25 +61,12 @@ async function waitForServer() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
-    await page.locator('#puntiaMascot').waitFor({ state: 'visible' });
-    // WebGL is optional: CI/headless browsers may not expose a GPU context.
-    // The functional web app must still render its original mascot fallback.
-    const renderStatus = await page.evaluate(() => window.PuntIAAvatar?.getRenderStatus?.() || null);
-    if (renderStatus?.rendererReady && renderStatus?.lastRenderAt > 0) {
-      if (!renderStatus.canvasConnected || renderStatus.width < 1 || renderStatus.height < 1) {
-        throw new Error('Estado de renderizado 3D inválido: ' + JSON.stringify(renderStatus));
-      }
-      await page.evaluate(() => window.PuntIAAvatar.setEmotion('curious'));
-      if (await page.evaluate(() => window.PuntIAAvatar.getEmotion()) !== 'curious') throw new Error('El cambio de expresión a curiosa no funcionó.');
-      await page.evaluate(() => window.PuntIAAvatar.setEmotion('happy'));
-    } else {
-      await page.locator('#puntiaMascot').waitFor({ state: 'visible' });
-      console.log('WebGL no disponible en navegador headless; se valida la mascota de respaldo y se continúa con las pruebas funcionales.');
+    if (await page.locator('#puntiaMascot, .reference-mascot').count()) {
+      throw new Error('La interfaz aún contiene la mascota que debía retirarse.');
     }
-    await page.locator('.reference-mascot').evaluate(img => img.decode());
-    await page.waitForFunction(() => document.querySelector('.reference-mascot')?.src.startsWith('blob:'));
-    if (!(await page.locator('.reference-mascot').evaluate(img => img.naturalWidth > 0))) {
-      throw new Error('La ilustración original de la mascota no se decodificó.');
+    await page.locator('.hero-clean').waitFor({ state: 'visible' });
+    if (!(await page.getByText('De una idea a un patrón claro y comprobable.').count())) {
+      throw new Error('La portada limpia no muestra el objetivo principal de PuntIA.');
     }
 
     for (const category of ['ASISTENTE', 'PATRONES', 'APRENDIZAJE', 'MIS PROYECTOS', 'HERRAMIENTAS']) {
@@ -182,32 +169,24 @@ async function waitForServer() {
     if (await page.evaluate(() => localStorage.getItem('puntia_session_id')) !== firstSessionId) {
       throw new Error('El identificador de sesión no persistió después de recargar la página.');
     }
-    await page.locator('.reference-mascot').evaluate(img => img.decode());
-    await page.waitForFunction(() => document.querySelector('.reference-mascot')?.src.startsWith('blob:'));
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth
     }));
     // Regression checks for the mobile hero: controls must not overlap the mascot face area.
     const mobileLayout = await page.evaluate(() => {
-      const hero = document.querySelector('.hero');
-      const mascot = document.querySelector('.hero-person');
-      const motion = document.querySelector('.puntia-motion-toggle');
+      const hero = document.querySelector('.hero-clean');
       const nav = document.querySelector('.bottom-nav');
+      const input = document.querySelector('#heroInput');
       const rect = el => {
         if (!el) return null;
         const r = el.getBoundingClientRect();
         return { x:r.x, y:r.y, width:r.width, height:r.height, bottom:r.bottom, right:r.right };
       };
-      return { hero:rect(hero), mascot:rect(mascot), motion:rect(motion), nav:rect(nav),
-        motionBottom:getComputedStyle(motion || document.body).bottom,
-        navHeight:nav ? nav.getBoundingClientRect().height : 0 };
+      return { hero:rect(hero), input:rect(input), nav:rect(nav), navHeight:nav ? nav.getBoundingClientRect().height : 0 };
     });
-    if (!mobileLayout.motion || !mobileLayout.nav || mobileLayout.navHeight < 55) {
-      throw new Error('Faltan controles móviles o la navegación inferior es demasiado pequeña: ' + JSON.stringify(mobileLayout));
-    }
-    if (mobileLayout.motion.bottom > mobileLayout.nav.y - 4) {
-      throw new Error('El control de movimiento puede quedar tapado por la navegación inferior: ' + JSON.stringify(mobileLayout));
+    if (!mobileLayout.hero || !mobileLayout.input || !mobileLayout.nav || mobileLayout.navHeight < 55) {
+      throw new Error('La portada o navegación móvil no está disponible: ' + JSON.stringify(mobileLayout));
     }
     if (dimensions.content > dimensions.viewport + 2) {
       throw new Error('Desbordamiento horizontal móvil: ' + JSON.stringify(dimensions));
@@ -232,7 +211,7 @@ async function waitForServer() {
     await page.screenshot({ path: 'test-artifacts/puntia-mobile.png' });
 
     if (errors.length) throw new Error('Errores JavaScript en navegador: ' + errors.join(' | '));
-    console.log('E2E PASS: mascota original, cinco categorías, chat, generación de patrón, menú móvil y desbordamiento horizontal.');
+    console.log('E2E PASS: portada limpia, cinco categorías, chat, generación de patrón, menú móvil y desbordamiento horizontal.');
   } catch (error) {
     console.error(error.stack || error);
     process.exitCode = 1;
