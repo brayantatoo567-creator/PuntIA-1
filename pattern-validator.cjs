@@ -10,7 +10,7 @@ function calculateRound(line) {
   const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:(?:ronda|vuelta)\s*)?\d+\s*[:.)-]?\s*/,'').trim();
   const counts=parseInstruction(instruction);
   if(!counts) return {status:'unverified',expected,reason:'Notación de ronda no reconocida.'};
-  return {status:counts.produced===expected?'valid':'invalid',expected,actual:counts.produced,consumed:counts.consumed,produced:counts.produced};
+  const status=counts.produced===expected?'valid':'invalid';return {status,expected,actual:counts.produced,consumed:counts.consumed,produced:counts.produced,...(status==='invalid'?{reason:'El total declarado es '+expected+', pero las instrucciones producen '+counts.produced+'.'}:{})};
 }
 
 function validatePattern(pattern) {
