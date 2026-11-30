@@ -1,0 +1,29 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {buildPatternPrompt,buildPatternRepairPrompt,isPatternApproved}=require('../pattern-generation.cjs');
+
+test('pattern prompt requires a round format the production auditor can parse',()=>{
+  const prompt=buildPatternPrompt({name:'Conejo',level:'Principiante',height:'12 cm',style:'minimalista'});
+  assert.match(prompt,/Vuelta N:/);
+  assert.match(prompt,/pb, aum y dis/);
+  assert.match(prompt,/consumir exactamente el total/);
+  assert.match(prompt,/Conejo/);
+});
+test('Panda acceptance details are included without changing the shared prompt contract',()=>{
+  const prompt=buildPatternPrompt({name:'Panda Hamburguesero',level:'Intermedio',height:'19 cm',style:'piezas cosidas',caseSpec:'CASO PUNTIA-PANDA-001'});
+  assert.match(prompt,/CASO PUNTIA-PANDA-001/);
+  assert.match(prompt,/19 cm/);
+});
+test('pattern approval requires every recognized round to be valid',()=>{
+  assert.equal(isPatternApproved({checkedRounds:3,validRounds:3,invalidRounds:0,unverifiedRounds:0}),true);
+  assert.equal(isPatternApproved({checkedRounds:0,validRounds:0,invalidRounds:0,unverifiedRounds:0}),false);
+  assert.equal(isPatternApproved({checkedRounds:3,validRounds:2,invalidRounds:1,unverifiedRounds:0}),false);
+  assert.equal(isPatternApproved({checkedRounds:3,validRounds:2,invalidRounds:0,unverifiedRounds:1}),false);
+});
+test('repair prompt includes exact audit failures and preserves the original pattern',()=>{
+  const prompt=buildPatternRepairPrompt({name:'Osito',pattern:'Vuelta 1: 6 pb (6)',validation:{results:[{line:'Vuelta 2: 6 aum (13)',status:'invalid',reason:'El total correcto es 12.'}]}});
+  assert.match(prompt,/El total correcto es 12/);
+  assert.match(prompt,/Vuelta 1: 6 pb \(6\)/);
+  assert.match(prompt,/No elimines piezas/);
+});
