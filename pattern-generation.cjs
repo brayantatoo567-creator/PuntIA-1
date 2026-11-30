@@ -66,8 +66,11 @@ function buildPatternRepairPrompt({ name, pattern, validation }) {
     '- Cada vuelta debe consumir exactamente el total de la vuelta anterior.',
     '- Cada pieza inicia con "PIEZA: nombre"; reinicia la numeración y la primera vuelta de cada pieza establece una base independiente.',
     '- Si el patrón original no contiene vueltas reconocibles, genera las vueltas completas de cada pieza desde cero; no sustituyas el patrón por instrucciones de montaje.',
+    '- Corrige todos los errores detectados, incluidos los de continuidad entre vueltas de la misma pieza.',
+    '- Una instrucción de color no debe cambiar el conteo: conserva el número de puntos y coloca el cambio de color en la misma vuelta sin alterar las operaciones.',
     '- No elimines piezas ni reduzcas instrucciones para ocultar errores.',
     '- Mantén materiales, montaje, acabados y notas técnicas.',
+    '- Comprueba de nuevo cada vuelta después de corregirla; no dejes ningún total o consumo incoherente.',
     'PATRÓN ORIGINAL:',
     String(pattern || '').slice(0, 30000),
   ].join('\n');
