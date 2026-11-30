@@ -39,10 +39,23 @@ async function waitForServer() {
     }));
     let chatIntercepted = false;
     let chatPayload = null;
+    let diagnosticIntercepted = false;
     await page.route('**/api/puntia/chat**', route => {
       chatIntercepted = true;
-      try { chatPayload = route.request().postDataJSON(); } catch {}
+      try {
+        chatPayload = route.request().postDataJSON();
+        if (String(chatPayload?.message || '').includes('PUNTIA_DIAG_OK')) {
+          diagnosticIntercepted = true;
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'PUNTIA_DIAG_OK', memorySaved: true }) });
+        }
+      } catch {}
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'Respuesta de prueba del asistente.' }) });
+    });
+    await page.route('**/api/puntia/memory/**', route => {
+      if (route.request().method() === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ content: 'Responde exactamente con la frase PUNTIA_DIAG_OK' }] }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ deleted: true }) });
     });
     let patternPayload = null;
     let patternShouldPass = false;
@@ -90,6 +103,11 @@ async function waitForServer() {
     if (await page.evaluate(() => localStorage.getItem('puntia_session_id')) !== firstSessionId) {
       throw new Error('El identificador enviado al chat no coincide con la sesión persistida en el navegador.');
     }
+
+    // Public diagnostics must exercise a real chat request and a temporary memory record, then clean it up.
+    await page.locator('#runDiagnostics').click();
+    await page.getByText('Memoria: verificada · IA: verificada').waitFor({ state: 'visible' });
+    if (!diagnosticIntercepted) throw new Error('El botón de diagnóstico no ejecutó la prueba de IA.');
 
     // Memory API is verified independently below. The current web interface
     // does not expose a memory drawer, so do not assert a nonexistent control.
