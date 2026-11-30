@@ -36,7 +36,7 @@ test('pattern validation resets continuity at each independent piece',()=>{
     'PIEZA: Orejas',
     'Vuelta 1: 6 pb (6)',
     'Vuelta 2: 6 aum (12)'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(result.checkedRounds,4);
   assert.equal(result.validRounds,4);
   assert.equal(result.invalidRounds,0);
@@ -48,7 +48,7 @@ test('pattern validation still rejects a broken round sequence inside one piece'
     'Vuelta 1: 6 pb (6)',
     'Vuelta 2: 6 aum (12)',
     'Vuelta 3: 5 pb (11)'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(result.invalidRounds,1);
   assert.match(result.results[2].reason,/consume 5 puntos/);
 });
