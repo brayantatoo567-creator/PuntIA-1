@@ -37,8 +37,14 @@ app.post('/api/puntia/projects', async (req,res) => {
   if(!validMemoryUserId(userId)) return res.status(400).json({error:'Identificador de sesión no válido.'});
   const name=String(req.body?.name||'').trim().slice(0,120);
   if(!name) return res.status(400).json({error:'El proyecto necesita un nombre.'});
+  if(String(req.body?.pattern||'').length>30000) return res.status(413).json({error:'El patrón supera el límite de 30,000 caracteres.'});
+  if(String(req.body?.notes||'').length>5000) return res.status(413).json({error:'Las notas superan el límite de 5,000 caracteres.'});
   try {
-    const project=await projectStore.upsert(userId,{name,description:String(req.body?.description||'').trim().slice(0,500)});
+    const project=await projectStore.upsert(userId,{
+      name,description:req.body?.description,pattern:req.body?.pattern,level:req.body?.level,
+      size:req.body?.size,style:req.body?.style,notes:req.body?.notes,status:req.body?.status,
+      progress:req.body?.progress
+    });
     res.status(200).json({saved:true,project});
   } catch(e) { console.error('PuntIA projects write failed:',e?.code||e?.name||'unknown'); res.status(503).json({error:'No se pudo guardar el proyecto.'}); }
 });
