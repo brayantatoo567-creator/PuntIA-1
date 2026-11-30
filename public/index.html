@@ -441,10 +441,10 @@ $('#validateBtn').onclick=async()=>{
    const status=row.status==='valid'?'✓ Coincide':row.status==='invalid'?'⚠ No coincide':'? No reconocida';
    const actual=Number.isInteger(row.actual)?row.actual:'No calculable';
    const expected=Number.isInteger(row.expected)?' / esperado '+row.expected:'';
-   return '<tr><td>'+(index+1)+'</td><td>'+escapeHtml(row.line||'')+'</td><td>'+actual+expected+'</td><td>'+status+'</td></tr>';
+   return '<tr><td>'+(index+1)+'</td><td>'+escapeHtml(row.line||'')+'</td><td>'+actual+expected+'</td><td>'+status+'</td><td>'+escapeHtml(row.reason||'—')+'</td></tr>';
   }).join('');
   const approved=Boolean(data.approved);
-  modal('Resultado de validación','<p>Vueltas revisadas: '+Number(validation.checkedRounds||0)+' · Correctas: '+Number(validation.validRounds||0)+' · Incorrectas: '+Number(validation.invalidRounds||0)+' · No verificables: '+Number(validation.unverifiedRounds||0)+'</p><p><b>'+(approved?'Patrón aprobado en conteos y continuidad reconocibles.':'Patrón pendiente de corrección o revisión manual.')+'</b></p><table class="table"><thead><tr><th>Vuelta</th><th>Instrucciones</th><th>Conteo</th><th>Estado</th></tr></thead><tbody>'+rows+'</tbody></table><small>La validación comprueba operaciones y continuidad reconocibles; no certifica geometría ni tejido físico.</small>');
+  modal('Resultado de validación','<p>Vueltas revisadas: '+Number(validation.checkedRounds||0)+' · Correctas: '+Number(validation.validRounds||0)+' · Incorrectas: '+Number(validation.invalidRounds||0)+' · No verificables: '+Number(validation.unverifiedRounds||0)+'</p><p><b>'+(approved?'Patrón aprobado en conteos y continuidad reconocibles.':'Patrón pendiente de corrección o revisión manual.')+'</b></p><table class="table"><thead><tr><th>Vuelta</th><th>Instrucciones</th><th>Conteo</th><th>Estado</th><th>Detalle</th></tr></thead><tbody>'+rows+'</tbody></table><small>La validación comprueba operaciones y continuidad reconocibles; no certifica geometría ni tejido físico.</small>');
   $('#validationResult').textContent=approved?'Todos los conteos reconocidos coinciden.':'Se encontraron vueltas incorrectas o no verificables.';
  }catch(error){$('#validationResult').textContent=error.message||'No se pudo validar.';}
  finally{button.disabled=false;button.textContent='Validar mi patrón';}
