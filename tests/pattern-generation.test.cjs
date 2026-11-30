@@ -53,3 +53,29 @@ test('pattern validation still rejects a broken round sequence inside one piece'
   assert.equal(result.invalidRounds,1);
   assert.match(result.results[2].reason,/consume 6 puntos/);
 });
+
+test('pattern validator accepts Markdown bullets and bold round labels but ignores assembly steps',()=>{
+  const result=validatePattern([
+    'PIEZA: Cabeza',
+    '- Vuelta 1: 6 pb (6)',
+    '**Vuelta 2: 6 aum (12)**',
+    '1. Vuelta 3: (1 pb, 1 aum) x 6 (18)',
+    'MONTAJE:',
+    '1. Rellena el cuerpo y la cabeza con relleno.',
+    '2. Cose la cabeza al cuerpo.'
+  ].join('\\n'));
+  assert.equal(result.checkedRounds,3);
+  assert.equal(result.validRounds,3);
+  assert.equal(result.invalidRounds,0);
+  assert.equal(result.unverifiedRounds,0);
+});
+test('compact numeric colon labels are accepted, but numbered assembly sentences are ignored',()=>{
+  const result=validatePattern([
+    '1: 6 pb (6)',
+    '2: 6 aum (12)',
+    '1. Rellena la pieza con fibra.'
+  ].join('\\n'));
+  assert.equal(result.checkedRounds,2);
+  assert.equal(result.validRounds,2);
+  assert.equal(result.unverifiedRounds,0);
+});
