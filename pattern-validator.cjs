@@ -4,7 +4,7 @@ const { parseInstruction } = require('./panda-pattern-audit.cjs');
 
 function normalizePatternLine(line) {
   return String(line||'').trim()
-    .replace(/^[-*•]\s*/,'')
+    .replace(/^(?:[-•]|\*(?!\*))\s*/,'')
     .replace(/^\d+\.\s+(?=(?:\*\*)?(?:ronda|vuelta)\s*\d+)/i,'')
     .replace(/\*\*/g,'')
     .replace(/__/g,'')
