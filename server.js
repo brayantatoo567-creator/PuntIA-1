@@ -4,6 +4,7 @@ const cors=require('cors');
 const OpenAI=require('openai');
 const path=require('path');
 const { validatePattern } = require('./pattern-validator.cjs');
+const { buildPatternPrompt, buildPatternRepairPrompt, isPatternApproved } = require('./pattern-generation.cjs');
 const { createAdminIntegration } = require('./admin/integration');
 const { createMemoryStore } = require('./memory-store.cjs');
 const { createProjectStore } = require('./project-store.cjs');
@@ -54,6 +55,13 @@ async function responseText(input,model=TEXT_MODEL){const client=await getClient
 function sendApiError(res,e,fallback){if(e?.code==='AI_NOT_CONFIGURED')return res.status(503).json({error:'La IA no está configurada en el servidor.'});const timedOut=e?.name==='APIConnectionTimeoutError'||e?.code==='ETIMEDOUT'||e?.code==='UND_ERR_CONNECT_TIMEOUT';console.error('PuntIA API error:',e?.status||e?.code||e?.name||'unknown');if(timedOut)return res.status(504).json({error:'La generación tardó demasiado. Inténtalo de nuevo; si se repite, revisa el modelo y la conexión del servidor.'});if(e?.status===429)return res.status(429).json({error:'El servicio de IA alcanzó su límite de uso. Revisa la cuota o inténtalo más tarde.'});if(e?.status===401||e?.status===403)return res.status(503).json({error:'La configuración de acceso al servicio de IA no es válida. Revisa la clave y los permisos del servidor.'});return res.status(500).json({error:fallback});}
 function textField(value,fallback,max){const v=String(value??fallback).trim();return v.slice(0,max)||fallback;}
 function validMemoryUserId(value){const id=String(value||'').trim();return id.length>=32&&id.length<=100&&/^[a-zA-Z0-9_-]+$/.test(id)&&id!=='demo-user';}
+app.post('/api/puntia/validate-pattern',(req,res)=>{
+  const pattern=String(req.body?.pattern||'');
+  if(!pattern.trim())return res.status(400).json({error:'Pega un patrón para validar.'});
+  if(pattern.length>30000)return res.status(413).json({error:'El patrón supera el límite de 30,000 caracteres.'});
+  const validation=validatePattern(pattern);
+  res.set('Cache-Control','no-store').json({approved:isPatternApproved(validation),validation});
+});
 app.post('/api/puntia/chat',async(req,res)=>{try{const message=String(req.body?.message||'').trim();if(!message)return res.status(400).json({error:'Escribe un mensaje.'});if(message.length>8000)return res.status(413).json({error:'El mensaje supera el límite de 8000 caracteres.'});const rawUserId=String(req.body?.userId||'').trim();if(rawUserId&&!validMemoryUserId(rawUserId))return res.status(400).json({error:'Identificador de sesión no válido.'});const userId=rawUserId;const memories=userId?(await memoryStore.getRecent(userId,12)).map(x=>x.content).join('\n'):'';const context=memories?'Memoria relevante y reciente del usuario (úsala solo si ayuda):\n'+memories+'\n\nMensaje actual: '+message:message;const reply=await responseText([{role:'user',content:context}]);if(userId){const createdAt=new Date().toISOString();await memoryStore.append(userId,[{content:'Usuario: '+message,category:'conversation',createdAt},{content:'PuntIA: '+reply,category:'assistant_reply',createdAt}]);}res.json({reply,emotion:emotionFor(reply),memorySaved:Boolean(userId)})}catch(e){return sendApiError(res,e,'No se pudo responder. Inténtalo de nuevo.')}});
 app.post('/api/puntia/generate-pattern',async(req,res)=>{
   let reservationId=null;
@@ -64,14 +72,23 @@ app.post('/api/puntia/generate-pattern',async(req,res)=>{
     if(!quota.allowed)return res.status(429).json({error:quota.message});
     reservationId=quota.id;
     const name=textField(req.body?.name,'amigurumi',160),level=textField(req.body?.level,'Intermedio',60),height=textField(req.body?.height,'15 cm',40),style=textField(req.body?.style,'tierno y clásico',120),caseId=textField(req.body?.caseId,'',80);
-    const pandaSpec=caseId==='PUNTIA-PANDA-001'?'CASO DE ACEPTACIÓN PUNTIA-PANDA-001: recrea un panda hamburguesero de aproximadamente 19 cm. Nivel intermedio, piezas separadas cosidas. Incluye cabeza blanca ancha, orejas negras, parches oculares negros, hocico, mejillas rosas, polo naranja con cuello, mangas y botones, brazos y manos negras, pantalón azul marino, tenis negros/blancos y gorra naranja con visera. Entrega cada pieza vuelta por vuelta, con instrucción, puntos consumidos y total final; explica posición y método de costura. No afirmes haber analizado una foto si no se adjuntó en esta solicitud.':' ';
-    const prompt=`Genera un patrón de crochet/amigurumi que pueda seguirse y comprobarse para: ${name}. Nivel: ${level}. Tamaño aproximado: ${height}. Estilo: ${style}. ${pandaSpec} Responde en español y usa esta estructura: 1) materiales con cantidades aproximadas; 2) abreviaturas; 3) piezas separadas con rondas numeradas; 4) cada ronda indica puntos y total final entre paréntesis; 5) instrucciones de relleno y ensamblaje; 6) consejos de seguridad si es un juguete infantil. Mantén coherencia matemática entre aumentos, disminuciones y conteos. No afirmes que el patrón fue probado físicamente. Si una cuenta no cuadra, corrígela antes de responder.`;
-    const pattern=await responseText([{role:'user',content:prompt}]);
+    const pandaSpec=caseId==='PUNTIA-PANDA-001'
+      ? 'CASO DE ACEPTACIÓN PUNTIA-PANDA-001: recrea un panda hamburguesero de aproximadamente 19 cm. Nivel intermedio, piezas separadas cosidas. Incluye cabeza blanca ancha, orejas negras, parches oculares negros, hocico, mejillas rosas, polo naranja con cuello, mangas y botones, brazos y manos negras, pantalón azul marino, tenis negros/blancos y gorra naranja con visera. Entrega cada pieza vuelta por vuelta, con instrucción, puntos consumidos y total final; explica posición y método de costura. No afirmes haber analizado una foto si no se adjuntó en esta solicitud.'
+      : '';
+    const prompt=buildPatternPrompt({name,level,height,style,caseSpec:pandaSpec});
+    let pattern=await responseText([{role:'user',content:prompt}]);
     if(pattern.length<80)throw new Error('La respuesta generada fue demasiado corta.');
-    const validation=validatePattern(pattern);
+    let validation=validatePattern(pattern);
+    let repairAttempts=0;
+    if(!isPatternApproved(validation)){
+      pattern=await responseText([{role:'user',content:buildPatternRepairPrompt({name,pattern,validation})}]);
+      if(pattern.length<80)throw new Error('La corrección automática devolvió una respuesta demasiado corta.');
+      validation=validatePattern(pattern);
+      repairAttempts=1;
+    }
     await adminIntegration.finishPattern(reservationId,true);
     reservationId=null;
-    res.json({pattern,name,height,level,validation:{checkedRounds:validation.checkedRounds,validRounds:validation.validRounds,invalidRounds:validation.invalidRounds,unverifiedRounds:validation.unverifiedRounds,results:validation.results}});
+    res.json({pattern,name,height,level,approved:isPatternApproved(validation),repairAttempts,validation:{checkedRounds:validation.checkedRounds,validRounds:validation.validRounds,invalidRounds:validation.invalidRounds,unverifiedRounds:validation.unverifiedRounds,results:validation.results}});
   }catch(e){
     await adminIntegration.finishPattern(reservationId,false,e?.message).catch(()=>{});
     return sendApiError(res,e,'No se pudo generar el patrón. Inténtalo de nuevo.');

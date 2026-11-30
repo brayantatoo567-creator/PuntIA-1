@@ -7,17 +7,23 @@ function calculateRound(line) {
   const total=text.match(/\((\d+)\)\s*$/);
   if(!total) return {status:'unverified',reason:'No hay total final entre paréntesis.'};
   const expected=Number(total[1]);
-  const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:ronda|vuelta)\s*\d+\s*[:.)-]?\s*/,'').trim();
+  const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:(?:ronda|vuelta)\s*)?\d+\s*[:.)-]?\s*/,'').trim();
   const counts=parseInstruction(instruction);
   if(!counts) return {status:'unverified',expected,reason:'Notación de ronda no reconocida.'};
-  return {status:counts.produced===expected?'valid':'invalid',expected,actual:counts.produced,consumed:counts.consumed,produced:counts.produced};
+  const status=counts.produced===expected?'valid':'invalid';return {status,expected,actual:counts.produced,consumed:counts.consumed,produced:counts.produced,...(status==='invalid'?{reason:'El total declarado es '+expected+', pero las instrucciones producen '+counts.produced+'.'}:{})};
 }
 
 function validatePattern(pattern) {
-  const lines=String(pattern||'').split(/\r?\n/).map(line=>line.trim())
-    .filter(line=>/^(?:ronda|vuelta)\s*\d+\s*[:.)-]?/i.test(line));
+  const lines=String(pattern||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   let previous=null;
-  const results=lines.map(line=>{
+  const results=[];
+  for(const line of lines){
+    // Each component is an independent piece; its first round starts a new count chain.
+    if(/^(?:#{1,6}\s*)?(?:pieza|parte|sección|seccion|componente)\s*:/i.test(line)){
+      previous=null;
+      continue;
+    }
+    if(!/^(?:(?:ronda|vuelta)\s*)?\d+\s*[:.)-]?/i.test(line))continue;
     const result={line,...calculateRound(line)};
     if(result.status==='valid'&&previous!==null&&result.consumed!==previous){
       result.status='invalid';
@@ -26,8 +32,8 @@ function validatePattern(pattern) {
     }
     if(Number.isInteger(result.expected)) previous=result.expected;
     else previous=null;
-    return result;
-  });
+    results.push(result);
+  }
   return {
     checkedRounds:results.length,
     validRounds:results.filter(x=>x.status==='valid').length,
