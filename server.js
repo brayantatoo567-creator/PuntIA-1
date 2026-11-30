@@ -6,6 +6,7 @@ const path=require('path');
 const { validatePattern } = require('./pattern-validator.cjs');
 const { createAdminIntegration } = require('./admin/integration');
 const { createMemoryStore } = require('./memory-store.cjs');
+const { createProjectStore } = require('./project-store.cjs');
 const app=express();
 app.set('trust proxy',1);
 const allowedOrigins=new Set([...String(process.env.PUNTIA_ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean),'https://localhost','capacitor://localhost','http://localhost']);
@@ -21,6 +22,27 @@ async function getClient(){const apiKey=await adminIntegration.getApiKey()||proc
 const TEXT_MODEL=process.env.OPENAI_MODEL||'gpt-4o-mini';
 const VISION_MODEL=process.env.OPENAI_VISION_MODEL||'gpt-4o';
 const SYSTEM=`Eres PuntIA, asistente experto en crochet y amigurumi. Responde en español claro. Ayuda con patrones, conteos, materiales, técnicas, corrección de errores y enseñanza. No inventes que una foto fue analizada si no la recibiste. Cuando generes patrones, usa abreviaturas comunes (AM, pb, aum, dis), vueltas numeradas y conteos finales.`;
+
+// --- Persistent crochet projects ---
+const { createProjectStore } = require('./project-store.cjs');
+const projectStore = createProjectStore();
+app.get('/api/puntia/projects/:userId', async (req,res) => {
+  const userId=String(req.params.userId||'').trim();
+  if(!validMemoryUserId(userId)) return res.status(404).json({error:'Proyectos no encontrados.'});
+  try { res.set('Cache-Control','no-store').json({projects:await projectStore.list(userId)}); }
+  catch(e) { console.error('PuntIA projects read failed:',e?.code||e?.name||'unknown'); res.status(503).json({error:'No se pudieron consultar los proyectos.'}); }
+});
+app.post('/api/puntia/projects', async (req,res) => {
+  const userId=String(req.body?.userId||'').trim();
+  if(!validMemoryUserId(userId)) return res.status(400).json({error:'Identificador de sesión no válido.'});
+  const name=String(req.body?.name||'').trim().slice(0,120);
+  if(!name) return res.status(400).json({error:'El proyecto necesita un nombre.'});
+  try {
+    const project=await projectStore.upsert(userId,{name,description:String(req.body?.description||'').trim().slice(0,500)});
+    res.status(200).json({saved:true,project});
+  } catch(e) { console.error('PuntIA projects write failed:',e?.code||e?.name||'unknown'); res.status(503).json({error:'No se pudo guardar el proyecto.'}); }
+});
+
 app.get('/api/health',async(req,res)=>res.set('Cache-Control','no-store').json({ok:true,ai:Boolean(await getClient()),model:TEXT_MODEL,vision:VISION_MODEL,memoryStore:memoryStore.kind}));app.post('/api/diagnostics',async(req,res)=>{const diagnosticToken=process.env.DIAGNOSTICS_TOKEN;if(!diagnosticToken)return res.status(503).json({error:'Diagnóstico administrativo no habilitado.'});const auth=String(req.get('authorization')||'');if(auth!==`Bearer ${diagnosticToken}`)return res.status(401).json({error:'No autorizado.'});const result={memory:{ok:false,message:'No comprobada'},ai:{ok:false,message:'No comprobada'}};try{result.memory=await memoryStore.healthCheck();}catch(e){result.memory={ok:false,message:'No se pudo comprobar el almacenamiento de memoria'};console.error('PuntIA memory diagnostic failed:',e?.code||e?.name||'unknown')}try{const output=await responseText([{role:'user',content:'Responde exactamente: PUNTIA_OK'}]);result.ai={ok:output.includes('PUNTIA_OK'),message:output.includes('PUNTIA_OK')?'Llamada real a la IA verificada':'La IA respondió, pero no devolvió el texto de prueba esperado'};}catch(e){result.ai={ok:false,message:e?.status===400?'La API rechazó la solicitud (HTTP 400); revisa modelo y compatibilidad.':e?.status===401||e?.status===403?'La clave o sus permisos fueron rechazados.':e?.status===429?'Límite o cuota de IA alcanzado.':'La llamada real a la IA falló; revisa los registros del servidor.'};console.error('PuntIA AI diagnostic failed:',e?.status||e?.code||e?.name||'unknown')}res.json({ok:result.memory.ok&&result.ai.ok,...result});});
 async function responseText(input,model=TEXT_MODEL){const client=await getClient();if(!client){const e=new Error('OPENAI_API_KEY no configurada');e.code='AI_NOT_CONFIGURED';throw e;}const r=await client.responses.create({model,input,instructions:SYSTEM});const output=String(r.output_text||'').trim();if(!output)throw new Error('La IA devolvió una respuesta vacía.');return output;}
 function sendApiError(res,e,fallback){if(e?.code==='AI_NOT_CONFIGURED')return res.status(503).json({error:'La IA no está configurada en el servidor.'});const timedOut=e?.name==='APIConnectionTimeoutError'||e?.code==='ETIMEDOUT'||e?.code==='UND_ERR_CONNECT_TIMEOUT';console.error('PuntIA API error:',e?.status||e?.code||e?.name||'unknown');if(timedOut)return res.status(504).json({error:'La generación tardó demasiado. Inténtalo de nuevo; si se repite, revisa el modelo y la conexión del servidor.'});if(e?.status===429)return res.status(429).json({error:'El servicio de IA alcanzó su límite de uso. Revisa la cuota o inténtalo más tarde.'});if(e?.status===401||e?.status===403)return res.status(503).json({error:'La configuración de acceso al servicio de IA no es válida. Revisa la clave y los permisos del servidor.'});return res.status(500).json({error:fallback});}
@@ -51,6 +73,7 @@ app.post('/api/puntia/generate-pattern',async(req,res)=>{
 });app.post('/api/puntia/diagnose',upload.single('image'),async(req,res)=>{try{if(!req.file)return res.status(400).json({error:'Falta la imagen.'});const activeClient=await getClient();if(!activeClient)return res.status(503).json({error:'OPENAI_API_KEY no configurada'});const b64=req.file.buffer.toString('base64');const data=`data:${req.file.mimetype};base64,${b64}`;const r=await activeClient.responses.create({model:VISION_MODEL,instructions:`${SYSTEM}\nAnaliza la imagen de tejido como instructor de crochet. Identifica solamente problemas visibles o indica que no son concluyentes. Explica: problema, dónde, por qué puede ocurrir, cómo corregirlo y cómo evitarlo.`,input:[{role:'user',content:[{type:'input_text',text:'Analiza esta pieza de crochet y dame un diagnóstico práctico.'},{type:'input_image',image_url:data}]}]});res.json({analysis:r.output_text||'No fue posible obtener un análisis.'})}catch(e){return sendApiError(res,e,'No se pudo analizar la imagen. Verifica el archivo e inténtalo de nuevo.')}});
 // --- PuntIA virtual companion: persistent memory and emotion state ---
 const memoryStore=createMemoryStore();
+const projectStore=createProjectStore();
 function emotionFor(text){const t=String(text||'').toLowerCase();if(/felicidades|lo logramos|¡listo|excelente|genial|perfecto/.test(t))return 'excited';if(/no te preocupes|vamos con calma|lo corregimos|error|difícil/.test(t))return 'concerned';if(/patrón|patron|vuelta|puntos|materiales|paso a paso/.test(t))return 'focused';if(/¿qué|cuéntame|qué te gustaría|explorar/.test(t))return 'curious';return 'happy'}
 app.get('/api/puntia/memory/:userId',async(req,res)=>{try{const userId=String(req.params.userId||'').trim().slice(0,100);if(!validMemoryUserId(userId))return res.status(404).json({error:'Memoria no encontrada.'});res.json({items:await memoryStore.getRecent(userId,50)});}catch(e){console.error('PuntIA memory read failed:',e?.code||e?.name||'unknown');res.status(503).json({error:'No se pudo consultar la memoria. Inténtalo de nuevo.'});}});
 app.post('/api/puntia/memory',async(req,res)=>{try{const userId=String(req.body?.userId||'').trim().slice(0,100);if(!validMemoryUserId(userId))return res.status(400).json({error:'Identificador de sesión no válido.'});const content=String(req.body?.content||'').trim().slice(0,2000);const category=String(req.body?.category||'note').slice(0,40);if(!content)return res.status(400).json({error:'La memoria está vacía.'});await memoryStore.append(userId,[{content,category,createdAt:new Date().toISOString()}]);res.json({saved:true,count:(await memoryStore.getRecent(userId,200)).length});}catch(e){console.error('PuntIA memory write failed:',e?.code||e?.name||'unknown');res.status(503).json({error:'No se pudo guardar la memoria. Inténtalo de nuevo.'});}});
@@ -59,4 +82,4 @@ app.get(/.*/,(req,res)=>res.sendFile(path.join(__dirname,'public','index.html'))
 app.use((err,req,res,next)=>{if(err instanceof multer.MulterError){const status=err.code==='LIMIT_FILE_SIZE'?413:400;return res.status(status).json({error:err.code==='LIMIT_FILE_SIZE'?'La imagen supera el límite de 8 MB.':'No se pudo recibir la imagen.'});}if(err?.message==='Formato de imagen no admitido. Usa JPG, PNG, WEBP o GIF.')return res.status(415).json({error:err.message});console.error('PuntIA request error:',err?.name||'unknown');return res.status(500).json({error:'Error interno del servidor.'});});
 
 const port=Number(process.env.PORT||8080);
-Promise.all([adminIntegration.init(),memoryStore.init()]).then(()=>app.listen(port,()=>console.log(`PuntIA v3 escuchando en ${port} (admin: ${adminIntegration.isConfigured?'configurado' :'pendiente de variables'}, memoria: ${memoryStore.kind})`))).catch(e=>{console.error('No se pudo inicializar PuntIA:',e?.code||e?.name||'unknown');process.exit(1);});
+Promise.all([adminIntegration.init(),memoryStore.init(),projectStore.init()]).then(()=>app.listen(port,()=>console.log(`PuntIA v3 escuchando en ${port} (admin: ${adminIntegration.isConfigured?'configurado' :'pendiente de variables'}, memoria: ${memoryStore.kind})`))).catch(e=>{console.error('No se pudo inicializar PuntIA:',e?.code||e?.name||'unknown');process.exit(1);});
