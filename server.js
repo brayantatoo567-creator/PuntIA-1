@@ -24,7 +24,7 @@ const VISION_MODEL=process.env.OPENAI_VISION_MODEL||'gpt-4o';
 const SYSTEM=`Eres PuntIA, asistente experto en crochet y amigurumi. Responde en español claro. Ayuda con patrones, conteos, materiales, técnicas, corrección de errores y enseñanza. No inventes que una foto fue analizada si no la recibiste. Cuando generes patrones, usa abreviaturas comunes (AM, pb, aum, dis), vueltas numeradas y conteos finales.`;
 
 // --- Persistent crochet projects ---
-const { createProjectStore } = require('./project-store.cjs');
+
 const projectStore = createProjectStore();
 app.get('/api/puntia/projects/:userId', async (req,res) => {
   const userId=String(req.params.userId||'').trim();
