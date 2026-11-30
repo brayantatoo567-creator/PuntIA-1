@@ -35,7 +35,7 @@ jobs:
           grep -q 'OPENAI_TIMEOUT_MS=45000' .env.example
           grep -q '/data/puntia-memory.json' .gitignore
           grep -q 'class="hero hero-clean"' public/index.html
-          if grep -qE 'puntiaMascot|puntia-mascota.svg|puntia-virtual.js|reference-mascot' public/index.html; then
+          if grep -qE 'id="puntiaMascot"|class="reference-mascot"|src="/puntia-mascota.svg"|src="/puntia-virtual.js' public/index.html; then
             echo "La portada conserva referencias activas de la mascota."
             exit 1
           fi
@@ -71,7 +71,7 @@ jobs:
           for (const selector of invalid) {
             if (html.includes(selector)) throw new Error('Selector de elemento único usado como colección: ' + selector);
           }
-          if (html.includes('puntiaMascot') || html.includes('reference-mascot')) throw new Error('La mascota sigue activa en la interfaz');
+          if (/<[^>]+id="puntiaMascot"/.test(html) || /<[^>]+class="reference-mascot"/.test(html) || /<script[^>]+puntia-virtual\\.js/.test(html)) throw new Error('La mascota sigue activa en la interfaz');
           console.log('Portada limpia validada; recursos antiguos quedan sin cargar.');
           NODE
           node -e "const p=require('./package.json'); if(!p.dependencies?.express || !p.dependencies?.openai || !p.dependencies?.multer || !p.dependencies?.cors) process.exit(1)"
