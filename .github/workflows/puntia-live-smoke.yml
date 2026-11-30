@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/puntia-live-smoke.yml'
       - 'server.js'
+      - 'pattern-validator.cjs'
+      - 'pattern-generation.cjs'
       - 'package.json'
   workflow_dispatch:
 
