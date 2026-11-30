@@ -7,7 +7,7 @@ function calculateRound(line) {
   const total=text.match(/\((\d+)\)\s*$/);
   if(!total) return {status:'unverified',reason:'No hay total final entre paréntesis.'};
   const expected=Number(total[1]);
-  const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:ronda|vuelta)\s*\d+\s*[:.)-]?\s*/,'').trim();
+  const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:(?:ronda|vuelta)\s*)?\d+\s*[:.)-]?\s*/,'').trim();
   const counts=parseInstruction(instruction);
   if(!counts) return {status:'unverified',expected,reason:'Notación de ronda no reconocida.'};
   return {status:counts.produced===expected?'valid':'invalid',expected,actual:counts.produced,consumed:counts.consumed,produced:counts.produced};
@@ -23,7 +23,7 @@ function validatePattern(pattern) {
       previous=null;
       continue;
     }
-    if(!/^(?:ronda|vuelta)\s*\d+\s*[:.)-]?/i.test(line))continue;
+    if(!/^(?:(?:ronda|vuelta)\s*)?\d+\s*[:.)-]?/i.test(line))continue;
     const result={line,...calculateRound(line)};
     if(result.status==='valid'&&previous!==null&&result.consumed!==previous){
       result.status='invalid';
