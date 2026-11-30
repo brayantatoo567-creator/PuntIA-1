@@ -1,7 +1,8 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {buildPatternPrompt,buildPatternRepairPrompt,isPatternApproved}=require('../pattern-generation.cjs');\nconst {validatePattern}=require('../pattern-validator.cjs');
+const {buildPatternPrompt,buildPatternRepairPrompt,isPatternApproved}=require('../pattern-generation.cjs');
+const {validatePattern}=require('../pattern-validator.cjs');
 
 test('pattern prompt requires a round format the production auditor can parse',()=>{
   const prompt=buildPatternPrompt({name:'Conejo',level:'Principiante',height:'12 cm',style:'minimalista'});
