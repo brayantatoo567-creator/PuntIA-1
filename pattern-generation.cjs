@@ -24,8 +24,14 @@ function buildPatternPrompt({ name, level, height, style, caseSpec = '' }) {
     '- Usa exclusivamente estas operaciones en las líneas de vueltas: pb, aum y dis.',
     '- Ejemplos válidos: "Vuelta 2: 6 aum (12)", "Vuelta 3: (1 pb, 1 aum) x 6 (18)", "Vuelta 4: (1 pb, 1 dis) x 6 (12)".',
     '- Cada componente debe iniciar con una línea "PIEZA: nombre". Al comenzar una pieza nueva, reinicia la numeración; su primera vuelta establece una base independiente. Las vueltas siguientes deben consumir exactamente el total de la vuelta anterior de esa misma pieza.',
-    '- No omitas vueltas, no agrupes varias vueltas en una línea y no pongas explicaciones dentro de una línea de vuelta.',
+    '- No omitas vueltas, no agrupes varias vueltas en una línea y no pongas explicaciones dentro de una línea de vuelta. No antepongas viñetas ni numeración Markdown a las líneas de vuelta.',
     '- Si necesitas cadenas, puntos deslizados, bordados o técnicas especiales, descríbelos fuera de las líneas numeradas, en una sección "Notas técnicas".',
+    '- No sustituyas las vueltas de tejido por una lista numerada de montaje. El montaje va en una sección separada llamada "MONTAJE".',
+    'EJEMPLO DE ESTRUCTURA (adapta las cantidades al diseño; no copies el ejemplo como patrón final):',
+    'PIEZA: Cabeza',
+    'Vuelta 1: 6 pb (6)',
+    'Vuelta 2: 6 aum (12)',
+    'Vuelta 3: (1 pb, 1 aum) x 6 (18)',
     'CONTENIDO:',
     '1. Materiales con cantidades aproximadas, hilo, gancho, relleno, aguja y marcadores.',
     '2. Abreviaturas utilizadas.',
@@ -47,7 +53,7 @@ function buildPatternRepairPrompt({ name, pattern, validation }) {
   const issues = (validation?.results || [])
     .filter(row => row.status !== 'valid')
     .map(row => '- ' + row.line + ': ' + (row.reason || 'Revisar conteo y continuidad.'))
-    .join('\n') || '- No se detectaron vueltas reconocibles; reestructura el patrón con el formato obligatorio.';
+    .join('\n') || '- No se detectaron vueltas reconocibles. La respuesta anterior no contiene instrucciones de tejido verificables; reescribe el patrón desde cero con piezas y vueltas reales. No entregues solo materiales o pasos de montaje.';
   return [
     'Revisa y corrige el siguiente patrón completo. Conserva el diseño, piezas, colores y nivel de detalle; no lo resumas.',
     'Nombre del proyecto: ' + name,
@@ -55,10 +61,11 @@ function buildPatternRepairPrompt({ name, pattern, validation }) {
     issues,
     'REGLAS OBLIGATORIAS:',
     '- Devuelve el patrón completo corregido en español.',
-    '- Cada vuelta debe ser una línea independiente con el formato "Vuelta N: instrucciones (total)".',
+    '- Cada vuelta debe ser una línea independiente con el formato "Vuelta N: instrucciones (total)". No antepongas viñetas ni numeración Markdown.',
     '- Usa solamente pb, aum y dis en las líneas de vueltas.',
     '- Cada vuelta debe consumir exactamente el total de la vuelta anterior.',
     '- Cada pieza inicia con "PIEZA: nombre"; reinicia la numeración y la primera vuelta de cada pieza establece una base independiente.',
+    '- Si el patrón original no contiene vueltas reconocibles, genera las vueltas completas de cada pieza desde cero; no sustituyas el patrón por instrucciones de montaje.',
     '- No elimines piezas ni reduzcas instrucciones para ocultar errores.',
     '- Mantén materiales, montaje, acabados y notas técnicas.',
     'PATRÓN ORIGINAL:',
