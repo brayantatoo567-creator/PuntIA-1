@@ -79,3 +79,16 @@ test('compact numeric colon labels are accepted, but numbered assembly sentences
   assert.equal(result.validRounds,2);
   assert.equal(result.unverifiedRounds,0);
 });
+
+test('pattern validator ignores color-change notes when counting stitches',()=>{
+  const {calculateRound}=require('../pattern-validator.cjs');
+  const result=calculateRound('Vuelta 4: 6 pb, cambiar a color rosa, 6 pb (12)');
+  assert.equal(result.status,'valid');
+  assert.equal(result.consumed,12);
+  assert.equal(result.produced,12);
+});
+test('pattern repair prompt instructs a second full arithmetic review',()=>{
+  const prompt=buildPatternRepairPrompt({name:'Conejito',pattern:'PIEZA: Cuerpo\\nVuelta 1: 6 pb (6)',validation:{results:[{line:'Vuelta 2: (1 pb, 1 dis) x 6 (6)',status:'invalid',reason:'La vuelta consume 18 puntos, pero la vuelta anterior terminó con 12.'}]}});
+  assert.match(prompt,/Corrige todos los errores detectados/);
+  assert.match(prompt,/continuidad entre vueltas/);
+});
