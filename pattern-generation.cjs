@@ -22,7 +22,7 @@ function buildPatternPrompt({ name, level, height, style, caseSpec = '' }) {
     '- Cada vuelta debe ocupar una sola línea y comenzar exactamente con "Vuelta N:".',
     '- Cada línea debe terminar con el total de puntos entre paréntesis, por ejemplo: "Vuelta 1: 6 pb (6)".',
     '- Usa exclusivamente estas operaciones en las líneas de vueltas: "pb", "aum" y "dis".',
-    '- Ejemplos válidos: "Vuelta 2: 6 aum (12)", "Vuelta 3: (1 pb, 1 aum) x 6 (18)", "Vuelta 4: (2 pb, 1 dis) x 6 (18)".',
+    '- Ejemplos válidos: "Vuelta 2: 6 aum (12)", "Vuelta 3: (1 pb, 1 aum) x 6 (18)", "Vuelta 4: (1 pb, 1 dis) x 6 (12)".',
     '- La primera vuelta establece la base. Cada vuelta posterior debe consumir exactamente el total producido por la vuelta anterior.',
     '- No omitas vueltas, no agrupes varias vueltas en una línea y no pongas explicaciones dentro de una línea de vuelta.',
     '- Si necesitas cadenas, puntos deslizados, bordados o técnicas especiales, descríbelos fuera de las líneas numeradas, en una sección "Notas técnicas".',
@@ -40,14 +40,14 @@ function buildPatternPrompt({ name, level, height, style, caseSpec = '' }) {
     '- No prometas una altura exacta: explica que depende del hilo, gancho y tensión.',
     '- No uses "etc.", "repetir hasta terminar" ni instrucciones ambiguas como sustituto de vueltas completas.',
     '- Responde en español claro, con títulos y pasos ordenados.',
-  ].filter(Boolean).join('\\n');
+  ].filter(Boolean).join('\n');
 }
 
 function buildPatternRepairPrompt({ name, pattern, validation }) {
   const issues = (validation?.results || [])
     .filter(row => row.status !== 'valid')
     .map(row => '- ' + row.line + ': ' + (row.reason || 'Revisar conteo y continuidad.'))
-    .join('\\n') || '- No se detectaron vueltas reconocibles; reestructura el patrón con el formato obligatorio.';
+    .join('\n') || '- No se detectaron vueltas reconocibles; reestructura el patrón con el formato obligatorio.';
   return [
     'Revisa y corrige el siguiente patrón completo. Conserva el diseño, piezas, colores y nivel de detalle; no lo resumas.',
     'Nombre del proyecto: ' + name,
@@ -63,7 +63,7 @@ function buildPatternRepairPrompt({ name, pattern, validation }) {
     '- Mantén materiales, montaje, acabados y notas técnicas.',
     'PATRÓN ORIGINAL:',
     String(pattern || '').slice(0, 30000),
-  ].join('\\n');
+  ].join('\n');
 }
 
 module.exports = { buildPatternPrompt, buildPatternRepairPrompt, isPatternApproved };
