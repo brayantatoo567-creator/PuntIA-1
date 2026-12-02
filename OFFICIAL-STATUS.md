@@ -56,3 +56,29 @@ No se declara la suite ejecutada en GitHub: los archivos fueron escritos y rele�
 El ZIP QA-23 está disponible en el entorno de trabajo local y su SHA-256 se verificó como `a95e2662fd9362f7379ceacd4cd81132cb369e2b1e9c0d634af3f22a5fe3d55b`. La conexión de GitHub disponible en esta sesión no proporciona transferencia directa de archivos binarios desde el entorno local ni una operación de carga de artefacto ZIP. Por ello, no se ha copiado el árbol completo de 300 archivos a esta rama y no se debe presentar esta rama como réplica de QA-23.
 
 Estado actualizado: rama de consolidación con documentación y un módulo selectivo rescatado; importación completa, pruebas CI, Android y despliegue siguen pendientes.
+
+
+## Revalidación del paquete QA-23 — 2026-12-02
+
+Se reabrió y extrajo el ZIP original en el entorno de trabajo. Verificación independiente:
+- SHA-256 del ZIP: `a95e2662fd9362f7379ceacd4cd81132cb369e2b1e9c0d634af3f22a5fe3d55b`.
+- 300 entradas en el ZIP.
+- 179 archivos JS/CJS/MJS inspeccionados con `node --check`: 0 fallos.
+- `node scripts/audit-release.js`: PASS.
+- `node scripts/regression-panda-hamburguesero.js`: PASS, 16/16 piezas; motor local determinista.
+- `node scripts/regression-panda-visual-guides.js`: PASS, 16/16 piezas y SVG por vuelta.
+- `node scripts/regression-yoshi-evidence-module.js`: PASS, 30/30 fotografías y hashes; transcripción ejecutable sigue bloqueada por falta de fuente completa.
+
+Estas verificaciones se ejecutaron en la extracción local QA-23. No son una ejecución de GitHub Actions ni una prueba de despliegue.
+
+## Diferencia crítica entre el paquete QA-23 y este repositorio
+
+El ZIP QA-23 contiene una aplicación de arquitectura `9.42.43` con `src/app`, `src/infrastructure`, `scripts/regression-*` y un conjunto de 300 archivos. El repositorio y esta rama conservan una base distinta que declara `package.json` versión `3.1.0`, con `server.js` y pruebas heredadas. Los dos árboles no son equivalentes. Añadir módulos sueltos no convierte esta rama en el paquete QA-23.
+
+Por seguridad de producto, no se reemplaza el árbol actual por una importación parcial ni se fusiona con `main`. La transferencia completa requiere un mecanismo de carga binaria/árbol Git desde el entorno de trabajo que no está disponible en la conexión actual. Hasta entonces, el paquete local QA-23 es la referencia de QA y esta rama sigue siendo una rama de trabajo no oficial.
+
+## Integración selectiva
+
+Los activos de biblioteca/cuaderno que ya coinciden byte por byte con sus ramas de origen se mantienen. El motor de tejido verificable añadido a esta rama es un módulo independiente; no está integrado en la arquitectura QA-23 y no debe confundirse con ella. La persistencia heredada se conserva separada, sin afirmar que esté conectada al runtime QA-23.
+
+Estado: QA local de QA-23 revalidado para los controles enumerados; réplica GitHub, CI, Android, OpenAI real y despliegue productivo pendientes.
