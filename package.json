@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "npm run test:panda && node --test tests/pattern-generation.test.cjs && node tests/pattern-math.cjs && node --test tests/admin.integration.test.cjs tests/cors-policy.test.cjs tests/memory-store.test.cjs && node --check public/biblioteca-amigurumi.js && node --test tests/amigurumi-library.test.cjs && node --check public/proyectos-sync.js && node --test tests/project-store.test.cjs",
+    "test": "npm run test:panda && node --test tests/pattern-generation.test.cjs && node tests/pattern-math.cjs && node --test tests/admin.integration.test.cjs tests/cors-policy.test.cjs tests/memory-store.test.cjs && node --check public/biblioteca-amigurumi.js && node --test tests/amigurumi-library.test.cjs && node --check public/proyectos-sync.js && node --test tests/project-store.test.cjs && node --test tests/universal-integration.test.cjs",
     "test:panda": "node --test tests/panda-acceptance.test.cjs"
   },
   "engines": {
