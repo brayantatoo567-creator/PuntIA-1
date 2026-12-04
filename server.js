@@ -18,7 +18,6 @@ const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024
 app.use(express.json({limit:'2mb'}));
 const adminIntegration=createAdminIntegration(express,__dirname);
 app.use(adminIntegration.router);
-app.use('/api/puntia/universal', createUniversalRouter(express, { responseText, library: universalLibrary }));
 app.use(express.static(path.join(__dirname,'public')));
 let cachedClient=null,cachedApiKey=null;
 async function getClient(){const apiKey=await adminIntegration.getApiKey()||process.env.OPENAI_API_KEY;if(!apiKey)return null;if(apiKey!==cachedApiKey){cachedApiKey=apiKey;cachedClient=new OpenAI({apiKey,timeout:Number(process.env.OPENAI_TIMEOUT_MS||45000),maxRetries:0});}return cachedClient;}
@@ -30,6 +29,7 @@ const SYSTEM=`Eres PuntIA, asistente experto en crochet y amigurumi. Responde en
 
 const projectStore = createProjectStore();
 const universalLibrary = createLibrary();
+app.use('/api/puntia/universal', createUniversalRouter(express, { responseText, library: universalLibrary }));
 app.get('/api/puntia/projects/:userId', async (req,res) => {
   const userId=String(req.params.userId||'').trim();
   if(!validMemoryUserId(userId)) return res.status(404).json({error:'Proyectos no encontrados.'});
