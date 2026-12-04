@@ -8,6 +8,7 @@ const { buildPatternPrompt, buildPatternRepairPrompt, isPatternApproved } = requ
 const { createAdminIntegration } = require('./admin/integration');
 const { createMemoryStore } = require('./memory-store.cjs');
 const { createProjectStore } = require('./project-store.cjs');
+const { createLibrary, createRouter: createUniversalRouter } = require('./backend/universal-integration.cjs');
 const app=express();
 app.set('trust proxy',1);
 const allowedOrigins=new Set([...String(process.env.PUNTIA_ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean),'https://localhost','capacitor://localhost','http://localhost']);
@@ -17,6 +18,7 @@ const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024
 app.use(express.json({limit:'2mb'}));
 const adminIntegration=createAdminIntegration(express,__dirname);
 app.use(adminIntegration.router);
+app.use('/api/puntia/universal', createUniversalRouter(express, { responseText, library: universalLibrary }));
 app.use(express.static(path.join(__dirname,'public')));
 let cachedClient=null,cachedApiKey=null;
 async function getClient(){const apiKey=await adminIntegration.getApiKey()||process.env.OPENAI_API_KEY;if(!apiKey)return null;if(apiKey!==cachedApiKey){cachedApiKey=apiKey;cachedClient=new OpenAI({apiKey,timeout:Number(process.env.OPENAI_TIMEOUT_MS||45000),maxRetries:0});}return cachedClient;}
@@ -27,6 +29,7 @@ const SYSTEM=`Eres PuntIA, asistente experto en crochet y amigurumi. Responde en
 // --- Persistent crochet projects ---
 
 const projectStore = createProjectStore();
+const universalLibrary = createLibrary();
 app.get('/api/puntia/projects/:userId', async (req,res) => {
   const userId=String(req.params.userId||'').trim();
   if(!validMemoryUserId(userId)) return res.status(404).json({error:'Proyectos no encontrados.'});
@@ -105,4 +108,4 @@ app.get(/.*/,(req,res)=>res.sendFile(path.join(__dirname,'public','index.html'))
 app.use((err,req,res,next)=>{if(err instanceof multer.MulterError){const status=err.code==='LIMIT_FILE_SIZE'?413:400;return res.status(status).json({error:err.code==='LIMIT_FILE_SIZE'?'La imagen supera el límite de 8 MB.':'No se pudo recibir la imagen.'});}if(err?.message==='Formato de imagen no admitido. Usa JPG, PNG, WEBP o GIF.')return res.status(415).json({error:err.message});console.error('PuntIA request error:',err?.name||'unknown');return res.status(500).json({error:'Error interno del servidor.'});});
 
 const port=Number(process.env.PORT||8080);
-Promise.all([adminIntegration.init(),memoryStore.init(),projectStore.init()]).then(()=>app.listen(port,()=>console.log(`PuntIA v3 escuchando en ${port} (admin: ${adminIntegration.isConfigured?'configurado' :'pendiente de variables'}, memoria: ${memoryStore.kind})`))).catch(e=>{console.error('No se pudo inicializar PuntIA:',e?.code||e?.name||'unknown');process.exit(1);});
+Promise.all([adminIntegration.init(),memoryStore.init(),projectStore.init(),universalLibrary.init()]).then(()=>app.listen(port,()=>console.log(`PuntIA v3 escuchando en ${port} (admin: ${adminIntegration.isConfigured?'configurado' :'pendiente de variables'}, memoria: ${memoryStore.kind})`))).catch(e=>{console.error('No se pudo inicializar PuntIA:',e?.code||e?.name||'unknown');process.exit(1);});
