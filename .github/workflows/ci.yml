@@ -24,7 +24,6 @@ jobs:
       - name: Verificar archivos de aplicación
         run: |
           test -f package.json
-          test -f capacitor.config.json
           test -f public/config.js
           test -f server.js
           test -f pattern-generation.cjs
