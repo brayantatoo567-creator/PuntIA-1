@@ -8,6 +8,7 @@ const { buildPatternPrompt, buildPatternRepairPrompt, isPatternApproved } = requ
 const { createAdminIntegration } = require('./admin/integration');
 const { createMemoryStore } = require('./memory-store.cjs');
 const { createProjectStore } = require('./project-store.cjs');
+const { createCrochetProClient } = require('./crochet-pro-client.cjs');
 const app=express();
 app.set('trust proxy',1);
 const allowedOrigins=new Set([...String(process.env.PUNTIA_ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean),'https://localhost','capacitor://localhost','http://localhost']);
@@ -63,6 +64,57 @@ app.post('/api/puntia/validate-pattern',(req,res)=>{
   res.set('Cache-Control','no-store').json({approved:isPatternApproved(validation),validation});
 });
 app.post('/api/puntia/chat',async(req,res)=>{try{const message=String(req.body?.message||'').trim();if(!message)return res.status(400).json({error:'Escribe un mensaje.'});if(message.length>8000)return res.status(413).json({error:'El mensaje supera el límite de 8000 caracteres.'});const rawUserId=String(req.body?.userId||'').trim();if(rawUserId&&!validMemoryUserId(rawUserId))return res.status(400).json({error:'Identificador de sesión no válido.'});const userId=rawUserId;const memories=userId?(await memoryStore.getRecent(userId,12)).map(x=>x.content).join('\n'):'';const context=memories?'Memoria relevante y reciente del usuario (úsala solo si ayuda):\n'+memories+'\n\nMensaje actual: '+message:message;const reply=await responseText([{role:'user',content:context}]);if(userId){const createdAt=new Date().toISOString();await memoryStore.append(userId,[{content:'Usuario: '+message,category:'conversation',createdAt},{content:'PuntIA: '+reply,category:'assistant_reply',createdAt}]);}res.json({reply,emotion:emotionFor(reply),memorySaved:Boolean(userId)})}catch(e){return sendApiError(res,e,'No se pudo responder. Inténtalo de nuevo.')}});
+
+const crochetPro = createCrochetProClient({
+  baseUrl: process.env.CROCHET_PRO_API_URL,
+  accessToken: process.env.CROCHET_PRO_ACCESS_TOKEN,
+  timeoutMs: Number(process.env.CROCHET_PRO_TIMEOUT_MS || 90000),
+});
+app.post('/api/puntia/universal-design', async (req,res) => {
+  const userId=String(req.body?.userId||'').trim();
+  if(!validMemoryUserId(userId)) return res.status(400).json({error:'No se pudo identificar tu sesión. Recarga PuntIA e inténtalo de nuevo.'});
+  const description=String(req.body?.description||'').trim();
+  if(description.length<5) return res.status(400).json({error:'Describe el amigurumi que quieres diseñar.'});
+  if(description.length>4000) return res.status(413).json({error:'La descripción supera 4,000 caracteres.'});
+  const constraints=req.body?.constraints && typeof req.body.constraints==='object' && !Array.isArray(req.body.constraints) ? req.body.constraints : {};
+  try {
+    const result=await crochetPro.proposeDesign({description,constraints});
+    if(result?.validation?.valid!==true || !result?.pattern || !Array.isArray(result.pattern.pieces) || !result.pattern.pieces.length) {
+      return res.status(502).json({error:'El motor devolvió un patrón incompleto o sin validación matemática. No se guardó.'});
+    }
+    const pattern=result.pattern;
+    const notice=String(result.notice||'Patrón validado matemáticamente; requiere revisión humana y muestra tejida.').slice(0,1500);
+    const project=await projectStore.upsert(userId,{
+      name:String(pattern.name||'Proyecto PuntIA').slice(0,120),
+      description:String(pattern.description||description).slice(0,1000),
+      pattern:JSON.stringify(pattern),
+      level:String(pattern.metadata?.skill_level||'por definir').slice(0,40),
+      size:pattern.metadata?.estimated_height_cm ? String(pattern.metadata.estimated_height_cm)+' cm' : 'Por calibrar',
+      style:'Diseño compuesto · Crochet Pro Universal',
+      notes:notice,
+      status:'draft',
+      progress:0
+    });
+    res.set('Cache-Control','no-store').json({
+      ok:true, saved:true, project,
+      proposal:result.proposal, pattern,
+      assembly:result.assembly,
+      validation:result.validation,
+      verification_status:pattern.verification_status||'draft',
+      notice
+    });
+  } catch(e) {
+    const status=e?.status||e?.statusCode||0;
+    console.error('PuntIA Crochet Pro integration failed:',status||e?.code||e?.name||'unknown');
+    if(e?.code==='CROCHET_PRO_NOT_CONFIGURED') return res.status(503).json({error:'El motor universal aún no está conectado en el servidor. Configura CROCHET_PRO_API_URL y CROCHET_PRO_ACCESS_TOKEN como secretos.'});
+    if(status===401||status===403) return res.status(503).json({error:'El motor universal rechazó la credencial de servicio. Revisa CROCHET_PRO_ACCESS_TOKEN en el hosting.'});
+    if(status===422) return res.status(422).json({error:'El diseño necesita ajustes antes de poder generar un patrón. Simplifica o precisa la descripción.'});
+    if(status===503) return res.status(503).json({error:'El motor universal no tiene configurada su IA o no está disponible.'});
+    if(e?.name==='AbortError'||e?.code==='ETIMEDOUT') return res.status(504).json({error:'El motor tardó demasiado en responder. Inténtalo de nuevo.'});
+    return res.status(502).json({error:'No se pudo completar el diseño con el motor universal.'});
+  }
+});
+
 app.post('/api/puntia/generate-pattern',async(req,res)=>{
   let reservationId=null;
   try{
