@@ -91,3 +91,15 @@ If `DATABASE_URL` is configured, memory data is stored in PostgreSQL. Without it
 ## Case Panda Hamburguesero
 
 The repository includes the acceptance case `PUNTIA-PANDA-001` for a 19 cm target amigurumi, intermediate level and separately sewn pieces. Automated checks validate recognized arithmetic and round continuity. The target height and final fit still require a physical sample.
+
+## Motor universal Crochet Pro
+
+PuntIA integra el motor de diseño compuesto mediante un adaptador exclusivo del servidor. La ruta `POST /api/puntia/universal-design` envía la descripción al endpoint `/v1/ai/design/propose`, recibe el patrón estructurado, exige validación matemática y guarda el resultado como proyecto en el almacén de PuntIA. El navegador nunca recibe el token del motor.
+
+Configura en el hosting, como secretos privados:
+
+- `CROCHET_PRO_API_URL`: URL base HTTPS del servicio Crochet Pro Universal, sin credenciales ni query string.
+- `CROCHET_PRO_ACCESS_TOKEN`: token Bearer privado que debe coincidir con `CROCHET_AI_ACCESS_TOKEN` del motor.
+- `CROCHET_PRO_TIMEOUT_MS`: tiempo máximo de espera (10–120 segundos; predeterminado 90 segundos).
+
+La integración requiere que el motor esté desplegado y accesible por HTTPS. Sin estas variables, PuntIA devuelve un error explícito y conserva su generador anterior. Los patrones quedan marcados como borrador y requieren revisión humana y tejido de muestra antes de anunciarse como físicamente probados.
