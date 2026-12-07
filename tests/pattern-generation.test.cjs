@@ -92,3 +92,19 @@ test('pattern repair prompt instructs a second full arithmetic review',()=>{
   assert.match(prompt,/Corrige todos los errores detectados/);
   assert.match(prompt,/continuidad entre vueltas/);
 });
+
+test('manual maestro knowledge is selected locally and adds no external lookup step',()=>{
+  const {getCrochetKnowledgeContext}=require('../crochet-knowledge.cjs');
+  const head=getCrochetKnowledgeContext('Diseña una cabeza esférica y evita hexágonos');
+  assert.match(head,/GEOMETRÍA/);
+  assert.match(head,/24 pb/);
+  const limbs=getCrochetKnowledgeContext('Necesito brazos y manos con pulgar');
+  assert.match(limbs,/BRAZOS Y MANOS/);
+  assert.match(limbs,/punto puff/);
+});
+test('pattern prompt injects relevant manual knowledge into generation context',()=>{
+  const prompt=buildPatternPrompt({name:'Conejo',level:'Intermedio',height:'15 cm',style:'cabeza esférica, brazos articulados'});
+  assert.match(prompt,/BASE TÉCNICA LOCAL DEL MANUAL MAESTRO/);
+  assert.match(prompt,/GEOMETRÍA/);
+  assert.match(prompt,/ARTICULACIONES/);
+});
