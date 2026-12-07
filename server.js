@@ -87,9 +87,14 @@ app.post('/api/puntia/generate-pattern',async(req,res)=>{
       validation=validatePattern(pattern);
       repairAttempts++;
     }
+    if(!isPatternApproved(validation)){
+      await adminIntegration.finishPattern(reservationId,false,'El patrón no superó la validación matemática.');
+      reservationId=null;
+      return res.status(422).set('Cache-Control','no-store').json({error:'El patrón generado no superó la validación matemática. No se entregó como patrón aprobado; inténtalo de nuevo.',approved:false,repairAttempts,validation:{checkedRounds:validation.checkedRounds,validRounds:validation.validRounds,invalidRounds:validation.invalidRounds,unverifiedRounds:validation.unverifiedRounds,results:validation.results}});
+    }
     await adminIntegration.finishPattern(reservationId,true);
     reservationId=null;
-    res.json({pattern,name,height,level,approved:isPatternApproved(validation),repairAttempts,validation:{checkedRounds:validation.checkedRounds,validRounds:validation.validRounds,invalidRounds:validation.invalidRounds,unverifiedRounds:validation.unverifiedRounds,results:validation.results}});
+    res.set('Cache-Control','no-store').json({pattern,name,height,level,approved:true,repairAttempts,validation:{checkedRounds:validation.checkedRounds,validRounds:validation.validRounds,invalidRounds:validation.invalidRounds,unverifiedRounds:validation.unverifiedRounds,results:validation.results}});
   }catch(e){
     await adminIntegration.finishPattern(reservationId,false,e?.message).catch(()=>{});
     return sendApiError(res,e,'No se pudo generar el patrón. Inténtalo de nuevo.');
