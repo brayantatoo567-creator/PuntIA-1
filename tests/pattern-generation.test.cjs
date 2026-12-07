@@ -36,7 +36,7 @@ test('pattern validator accepts magic-ring foundation note without treating it a
     'Vuelta 1: 6 pb en AM (6)',
     'Vuelta 2: 6 aum (12)',
     'Vuelta 3: (1 pb, 1 aum) x 6 (18)'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(result.checkedRounds,3);
   assert.equal(result.validRounds,3);
   assert.equal(result.invalidRounds,0);
