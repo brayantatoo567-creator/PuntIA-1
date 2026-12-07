@@ -1,5 +1,7 @@
 'use strict';
 
+const { getCrochetKnowledgeContext } = require('./crochet-knowledge.cjs');
+
 function isPatternApproved(validation) {
   return Boolean(validation)
     && validation.checkedRounds > 0
@@ -9,6 +11,8 @@ function isPatternApproved(validation) {
 }
 
 function buildPatternPrompt({ name, level, height, style, caseSpec = '' }) {
+  const technicalQuery = [name, style, caseSpec].filter(Boolean).join(' ');
+  const manualContext = getCrochetKnowledgeContext(technicalQuery);
   return [
     'Eres diseñadora técnica profesional de crochet y amigurumi. Produce un patrón original, completo, claro y ejecutable por una persona que teje.',
     'OBJETIVO: crear un patrón que pueda seguirse sin adivinar pasos, con materiales, medidas orientativas, piezas, vueltas, ensamblaje y acabado.',
@@ -18,6 +22,8 @@ function buildPatternPrompt({ name, level, height, style, caseSpec = '' }) {
     'Altura objetivo: ' + height,
     'Estilo: ' + style,
     caseSpec,
+    'BASE TÉCNICA LOCAL DEL MANUAL MAESTRO (consulta prioritaria; aplica solo lo pertinente):',
+    manualContext,
     'FORMATO OBLIGATORIO DE LAS VUELTAS (la auditoría automática depende de esta sintaxis):',
     '- Cada vuelta debe ocupar una sola línea y comenzar exactamente con "Vuelta N:".',
     '- Cada línea debe terminar con el total de puntos entre paréntesis, por ejemplo: "Vuelta 1: 6 pb (6)".',
