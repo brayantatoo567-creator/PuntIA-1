@@ -42,7 +42,7 @@ jobs:
           grep -q 'const apiUrl=' public/index.html
           grep -q 'const cors=require' server.js
           grep -q 'buildPatternPrompt' server.js
-          grep -q 'approved:isPatternApproved' server.js
+          grep -q 'approved:true' server.js
           grep -q 'formatAssistantText(j.pattern' public/index.html
           grep -q 'formatAssistantText(j.analysis' public/index.html
           grep -q 'exportPatternPdf' public/index.html

@@ -1,7 +1,36 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>PuntIA · Panel privado</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="wrap"><h1>🧶 PuntIA · Panel privado</h1>
-<section id="login" class="card"><h2>Entrar</h2><input id="pass" type="password" placeholder="Contraseña de administrador" autocomplete="current-password"><button id="btnLogin" class="big">Entrar</button><p id="loginMsg" class="msg"></p></section>
-<div id="panel" hidden><section class="card"><h2>Clave de OpenAI</h2><p id="keyState" class="state"></p><input id="key" type="password" placeholder="Pega aquí tu clave (sk-...)" autocomplete="off" spellcheck="false"><button id="btnSave" class="big">Guardar clave</button><div class="row"><button id="btnTest" class="big alt">Probar conexión</button><button id="btnDel" class="big danger">Borrar clave</button></div><p id="keyMsg" class="msg"></p><p class="hint">La clave se guarda cifrada. Solo se muestran los últimos 4 caracteres.</p></section>
-<section class="card"><h2>Control de costos</h2><label>Tope diario de patrones (todos los usuarios)<input id="daily" type="number" min="0" inputmode="numeric"></label><label>Límite diario por usuario (0 = sin límite)<input id="perUser" type="number" min="0" inputmode="numeric"></label><button id="btnLimits" class="big">Guardar límites</button><p id="limMsg" class="msg"></p></section>
-<section class="card"><h2>Actividad</h2><p>Patrones generados hoy: <strong id="today">0</strong></p><h3>Errores recientes</h3><ul id="errors"></ul><button id="btnRefresh" class="big alt">Actualizar</button></section><button id="btnLogout" class="big alt">Cerrar sesión</button></div></main><script src="/admin.js"></script></body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#11131b">
+<title>PuntIA · Administración</title>
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin-body">
+<header class="admin-topbar">
+  <a class="admin-brand" href="/" aria-label="Volver a PuntIA"><span class="brand-mark">P</span><span><b>PuntIA</b><small>Centro de control</small></span></a>
+  <div class="topbar-right"><span class="secure-label"><i></i> Acceso privado</span><a class="back-link" href="/">Volver a la aplicación</a></div>
+</header>
+<main class="admin-shell">
+  <section class="admin-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Controla tu espacio</h1><p class="lead">Configuración de IA, consumo y actividad del servicio.</p></div><span class="environment-pill"><i></i> Panel de servidor</span></section>
+  <section id="setupNotice" class="notice" hidden aria-live="polite"><div class="notice-icon">!</div><div><b id="setupTitle">Configuración pendiente</b><p id="setupText"></p><p class="notice-help">Las variables se configuran en el proveedor donde está alojado el backend. No escribas aquí contraseñas ni claves de servidor.</p></div></section>
+  <section id="login" class="login-layout">
+    <div class="login-copy"><span class="login-symbol">✳</span><h2>Bienvenido de nuevo</h2><p>Inicia sesión para administrar la conexión de IA y los límites de uso de PuntIA.</p><ul><li>Claves protegidas y cifradas</li><li>Control de consumo diario</li><li>Registro de actividad reciente</li></ul></div>
+    <form class="login-card" id="loginForm"><p class="eyebrow">ACCESO DE ADMINISTRADOR</p><h2>Iniciar sesión</h2><label for="pass">Contraseña de administrador</label><input id="pass" type="password" placeholder="Introduce tu contraseña" autocomplete="current-password" required><button id="btnLogin" class="button primary" type="submit">Entrar al panel <span>→</span></button><p id="loginMsg" class="msg" role="status" aria-live="polite"></p><small>La sesión se cierra automáticamente después de 8 horas.</small></form>
+  </section>
+  <section id="panel" hidden>
+    <div class="panel-toolbar"><div><b>Resumen del servicio</b><small>Datos del backend conectado</small></div><button id="btnRefresh" class="button secondary">↻ Actualizar datos</button></div>
+    <div class="stats-grid"><article class="stat-card"><span>Patrones registrados hoy</span><strong id="today">0</strong><small>Consumo del día UTC</small></article><article class="stat-card"><span>Conexión de IA</span><strong id="keyState">Revisando…</strong><small>Estado de la credencial</small></article><article class="stat-card"><span>Almacenamiento</span><strong id="storageState">—</strong><small>Persistencia del panel</small></article></div>
+    <div class="admin-grid">
+      <section class="admin-card"><div class="section-title"><span class="section-icon">✦</span><div><h2>Conexión de inteligencia artificial</h2><p>Gestiona la credencial del proveedor sin exponerla en pantalla.</p></div></div><label for="key">Clave API de OpenAI</label><input id="key" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"><div class="button-row"><button id="btnSave" class="button primary">Guardar clave</button><button id="btnTest" class="button secondary">Probar conexión</button><button id="btnDel" class="button danger">Borrar clave</button></div><p id="keyMsg" class="msg" role="status" aria-live="polite"></p><div class="secure-note">▣ La clave se almacena cifrada. El panel solo muestra sus últimos cuatro caracteres.</div></section>
+      <section class="admin-card"><div class="section-title"><span class="section-icon">◷</span><div><h2>Límites de consumo</h2><p>Protege el presupuesto de generación.</p></div></div><label for="daily">Máximo global de patrones al día</label><input id="daily" type="number" min="0" max="100000" inputmode="numeric"><small class="field-help">0 = sin límite global.</small><label for="perUser">Máximo por sesión al día</label><input id="perUser" type="number" min="0" max="1000" inputmode="numeric"><small class="field-help">0 = sin límite por sesión.</small><button id="btnLimits" class="button primary full">Guardar límites</button><p id="limMsg" class="msg" role="status" aria-live="polite"></p></section>
+      <section class="admin-card activity-card"><div class="section-title"><span class="section-icon">≋</span><div><h2>Actividad reciente</h2><p>Últimos errores registrados por el servidor.</p></div></div><ul id="errors" class="error-list"><li>Consultando actividad…</li></ul></section>
+    </div>
+    <div class="logout-row"><span>Acceso administrativo protegido</span><button id="btnLogout" class="button secondary">Cerrar sesión</button></div>
+  </section>
+  <footer class="admin-footer">PuntIA · Herramientas de administración <span>La administración no está disponible para usuarios públicos.</span></footer>
+</main>
+<script src="/admin.js" defer></script>
+</body></html>

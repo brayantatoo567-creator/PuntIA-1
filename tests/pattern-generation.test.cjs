@@ -29,6 +29,20 @@ test('repair prompt includes exact audit failures and preserves the original pat
   assert.match(prompt,/No elimines piezas/);
 });
 
+
+test('pattern validator accepts magic-ring foundation note without treating it as stitch notation',()=>{
+  const result=validatePattern([
+    'PIEZA: Cabeza',
+    'Vuelta 1: 6 pb en AM (6)',
+    'Vuelta 2: 6 aum (12)',
+    'Vuelta 3: (1 pb, 1 aum) x 6 (18)'
+  ].join('\n'));
+  assert.equal(result.checkedRounds,3);
+  assert.equal(result.validRounds,3);
+  assert.equal(result.invalidRounds,0);
+  assert.equal(result.unverifiedRounds,0);
+});
+
 test('pattern validation resets continuity at each independent piece',()=>{
   const result=validatePattern([
     'PIEZA: Cabeza',
