@@ -228,6 +228,23 @@ async function waitForServer() {
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'test-artifacts/puntia-mobile.png' });
 
+    // Admin panel: verify explicit configuration guidance and mobile fit.
+    await page.route('**/admin-config-status', route => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ configured: false })
+    }));
+    await page.goto(baseURL + '/admin', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Controla tu espacio' }).waitFor({ state: 'visible' });
+    await page.getByText('El panel todavía no está habilitado').waitFor({ state: 'visible' });
+    await page.locator('#loginForm').waitFor({ state: 'visible' });
+    const adminMobile = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+      stylesheet: [...document.styleSheets].some(sheet => sheet.href && sheet.href.includes('/admin.css'))
+    }));
+    if (adminMobile.content > adminMobile.viewport + 2 || !adminMobile.stylesheet) {
+      throw new Error('El panel administrativo no se adapta al móvil o no cargó sus estilos: ' + JSON.stringify(adminMobile));
+    }
+
     if (errors.length) throw new Error('Errores JavaScript en navegador: ' + errors.join(' | '));
     console.log('E2E PASS: portada limpia, cinco categorías, chat, generación de patrón, menú móvil y desbordamiento horizontal.');
   } catch (error) {
