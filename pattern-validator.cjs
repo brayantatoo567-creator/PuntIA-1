@@ -19,6 +19,8 @@ function calculateRound(line) {
   const instruction=text.replace(/\s*\(\d+\)\s*$/,'').replace(/^\s*(?:(?:ronda|vuelta)\s*\d+\s*[:.)-]?|\d+\s*:)\s*/,'').trim();
   // Color-change notes do not alter stitch counts; remove only these non-count directives.
   const countableInstruction=instruction
+    // Foundation technique labels do not consume or produce stitches.
+    .replace(/\s+en\s+(?:am|anillo\s+mágico)\b/gi,'')
     .replace(/,?\s*cambiar\s+(?:a|al)\s+color\s+[a-záéíóúñ]+/gi,'')
     .replace(/,?\s*cambia\s+(?:a|al)\s+color\s+[a-záéíóúñ]+/gi,'')
     .replace(/,?\s*cambio\s+de\s+color\s+(?:a|al)?\s*[a-záéíóúñ]+/gi,'')
